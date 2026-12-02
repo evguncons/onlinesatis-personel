@@ -417,7 +417,7 @@
     <div id="addModal" class="hidden fixed inset-0 z-[80] bg-slate-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="addSaleTitle">
       <div class="add-dialog max-w-2xl mx-auto bg-white rounded-3xl p-6 my-8">
         <div class="flex justify-between items-center"><h2 id="addSaleTitle" class="text-xl font-bold">Müşteri Ekle</h2><button type="button" onclick="closeAddSale()" aria-label="Kapat">✕</button></div>
-        <p class="text-sm text-slate-500 mt-2 mb-2">Tüm alanlar zorunludur. Kayıt, şubenizin içinde bulunduğumuz aya ait listesine yeni satır olarak eklenir.</p>
+        <p class="text-sm text-slate-500 mt-2 mb-2">Yalnızca satış yapılan müşteriler eklenebilir. Tüm alanlar ve müşteri numarası zorunludur. Kayıt, seçtiğiniz satış tarihinin ayına yeni satır olarak eklenir.</p>
         <p id="addSaleDestination" class="text-sm font-semibold text-pink-700 mb-4"></p>
         <form id="addSaleForm"><fieldset id="saleFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <label>Şube<input id="sale_branch" class="modern-input" readonly required></label>
@@ -1183,8 +1183,9 @@
         let duplicateDialog = null;
         const duplicateDialogs = [];
 
-        function getCurrentSalePeriod() {
-            const local = new Date(Date.now()+3*3600000);
+        function getCurrentSalePeriod(dateTime) {
+            const local = dateTime ? new Date(dateTime + ':00Z') : new Date(Date.now()+3*3600000);
+            if (isNaN(local.getTime())) throw new Error('Geçerli satış tarihi seçin.');
             const months = ['OCAK','ŞUBAT','MART','NİSAN','MAYIS','HAZİRAN','TEMMUZ','AĞUSTOS','EYLÜL','EKİM','KASIM','ARALIK'];
             return {month:local.toISOString().slice(0,7),sheetName:months[local.getUTCMonth()]+' '+local.getUTCFullYear(),dateTime:local.toISOString().slice(0,16)};
         }
@@ -1194,7 +1195,7 @@
                 branch: currentBranch, name:document.getElementById('sale_name').value, contact: document.getElementById('sale_contact').value,
                 customerNo: document.getElementById('sale_customerNo').value,
                 amount: document.getElementById('sale_amount').value,
-                month: getCurrentSalePeriod().month, rowIndex: ''
+                month: getCurrentSalePeriod(document.getElementById('sale_date').value).month, rowIndex: ''
             };
             return {
                 branch: document.getElementById('m_branch').value || currentBranch,
@@ -2448,13 +2449,35 @@
                 document.getElementById('saleFields').disabled = false;
                 document.getElementById('saleMessage').textContent = '';
             }
-            document.getElementById('addSaleDestination').textContent = currentBranch+' · '+(pendingSale ? pendingSale.targetSheetName : getCurrentSalePeriod().sheetName);
+            updateAddSaleDestination();
             document.getElementById('addModal').classList.remove('hidden');
         }
         function closeAddSale() { document.getElementById('addModal').classList.add('hidden'); }
+        function updateAddSaleDestination() {
+            const dateInput = document.getElementById('sale_date');
+            document.getElementById('addSaleDestination').textContent = currentBranch + ' · ' +
+                (pendingSale ? pendingSale.targetSheetName : dateInput.value && dateInput.validity?.valid !== false ? getCurrentSalePeriod(dateInput.value).sheetName : 'Satış tarihi seçin');
+        }
+        document.getElementById('sale_date').addEventListener('change', updateAddSaleDestination);
+        function requireSaleCustomerNo() {
+            if (pendingSale || document.getElementById('sale_customerNo').value.trim()) return true;
+            window.alert('Yalnızca satış yapılan müşteriler eklenebilir. Müşteri numarası girmek zorunludur.');
+            document.getElementById('sale_customerNo').focus();
+            return false;
+        }
+        document.getElementById('saleSubmit').addEventListener('click', event => {
+            if (!requireSaleCustomerNo()) event.preventDefault();
+        });
+        document.getElementById('sale_customerNo').addEventListener('invalid', event => {
+            if (!document.getElementById('sale_customerNo').value.trim()) {
+                event.preventDefault();
+                requireSaleCustomerNo();
+            }
+        });
         document.getElementById('addSaleForm').addEventListener('submit', async event => {
             event.preventDefault();
             if (saleSaving) return;
+            if (!requireSaleCustomerNo()) return;
             const message = document.getElementById('saleMessage');
             if (!pendingSale) {
                 const data = {branch:currentBranch};
@@ -2465,7 +2488,7 @@
                 if (!(Number(data.amount)>0) || !Number.isFinite(Number(data.amount))) { message.textContent = 'Geçerli satış tutarı girin.'; return; }
                 if (data.contact.replace(/\D/g,'').length<10) { message.textContent = 'Geçerli telefon girin.'; return; }
                 if (hasCallbackNote(data.note)) { message.textContent = 'Ulaşılamama notuyla satış eklenemez.'; return; }
-                const period = getCurrentSalePeriod();
+                const period = getCurrentSalePeriod(data.date);
                 pendingSale = {action:'addSale',data,token:sessionStorage.getItem('authToken'),
                     targetMonth:period.month,targetSheetName:period.sheetName,
                     operationId:'sale2-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)};
