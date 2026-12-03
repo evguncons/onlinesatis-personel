@@ -417,10 +417,11 @@
     <div id="addModal" class="hidden fixed inset-0 z-[80] bg-slate-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="addSaleTitle">
       <div class="add-dialog max-w-2xl mx-auto bg-white rounded-3xl p-6 my-8">
         <div class="flex justify-between items-center"><h2 id="addSaleTitle" class="text-xl font-bold">Müşteri Ekle</h2><button type="button" onclick="closeAddSale()" aria-label="Kapat">✕</button></div>
-        <p class="text-sm text-slate-500 mt-2 mb-2">Yalnızca satış yapılan müşteriler eklenebilir. Tüm alanlar ve müşteri numarası zorunludur. Kayıt, seçtiğiniz satış tarihinin ayına yeni satır olarak eklenir.</p>
+        <p class="text-sm text-slate-500 mt-2 mb-2">Yalnızca satış yapılan müşteriler eklenebilir. Tüm alanlar zorunludur. Satış, seçtiğiniz aya yeni satır olarak eklenir.</p>
         <p id="addSaleDestination" class="text-sm font-semibold text-pink-700 mb-4"></p>
         <form id="addSaleForm"><fieldset id="saleFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <label>Şube<input id="sale_branch" class="modern-input" readonly required></label>
+        <label>Kayıt Ayı<input id="sale_month" type="month" class="modern-input" required></label>
         <label>Satış Tarihi<input id="sale_date" type="datetime-local" class="modern-input" required></label>
         <label>Ad Soyad<input id="sale_name" class="modern-input" required></label>
         <label>Telefon<input id="sale_contact" type="tel" class="modern-input" required></label>
@@ -2436,13 +2437,23 @@
         let saleBlocked = false;
         let saleRetryTimer = null;
         let saleRetryCount = 0;
+        function getDefaultSaleDate() {
+            return dateInSaleMonth(getCurrentSalePeriod().dateTime, document.getElementById('monthFilter').value);
+        }
+        function dateInSaleMonth(dateTime, selectedMonth) {
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth) || selectedMonth === dateTime.slice(0, 7)) return dateTime;
+            const lastDay = new Date(selectedMonth + '-01T00:00:00Z');
+            lastDay.setUTCMonth(lastDay.getUTCMonth() + 1, 0);
+            const day = Math.min(Number(dateTime.slice(8, 10)), lastDay.getUTCDate());
+            return `${selectedMonth}-${String(day).padStart(2, '0')}${dateTime.slice(10)}`;
+        }
         function openAddSale() {
             if (!currentBranch) return;
             if (!pendingSale) {
                 document.getElementById('addSaleForm').reset();
                 document.getElementById('sale_branch').value = currentBranch;
-                const period = getCurrentSalePeriod();
-                document.getElementById('sale_date').value = period.dateTime;
+                document.getElementById('sale_date').value = getDefaultSaleDate();
+                document.getElementById('sale_month').value = document.getElementById('sale_date').value.slice(0, 7);
                 [['category',CATEGORIES],['media',MEDIAS]].forEach(([key,values]) => {
                     document.getElementById('sale_'+key).innerHTML = '<option value="">Seçiniz...</option>' + values.map(value => '<option>'+escapeHTML(value)+'</option>').join('');
                 });
@@ -2458,7 +2469,16 @@
             document.getElementById('addSaleDestination').textContent = currentBranch + ' · ' +
                 (pendingSale ? pendingSale.targetSheetName : dateInput.value && dateInput.validity?.valid !== false ? getCurrentSalePeriod(dateInput.value).sheetName : 'Satış tarihi seçin');
         }
-        document.getElementById('sale_date').addEventListener('change', updateAddSaleDestination);
+        document.getElementById('sale_month').addEventListener('change', () => {
+            const date = document.getElementById('sale_date');
+            const month = document.getElementById('sale_month').value;
+            if (month) date.value = dateInSaleMonth(date.value || getCurrentSalePeriod().dateTime, month);
+            updateAddSaleDestination();
+        });
+        document.getElementById('sale_date').addEventListener('change', event => {
+            document.getElementById('sale_month').value = event.target.value.slice(0, 7);
+            updateAddSaleDestination();
+        });
         function requireSaleCustomerNo() {
             if (pendingSale || document.getElementById('sale_customerNo').value.trim()) return true;
             window.alert('Yalnızca satış yapılan müşteriler eklenebilir. Müşteri numarası girmek zorunludur.');
