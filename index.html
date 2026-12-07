@@ -417,7 +417,7 @@
     <div id="addModal" class="hidden fixed inset-0 z-[80] bg-slate-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="addSaleTitle">
       <div class="add-dialog max-w-2xl mx-auto bg-white rounded-3xl p-6 my-8">
         <div class="flex justify-between items-center"><h2 id="addSaleTitle" class="text-xl font-bold">Müşteri Ekle</h2><button type="button" onclick="closeAddSale()" aria-label="Kapat">✕</button></div>
-        <p class="text-sm text-slate-500 mt-2 mb-2">Yalnızca satış yapılan müşteriler eklenebilir. Tüm alanlar zorunludur. Satış, seçtiğiniz aya yeni satır olarak eklenir.</p>
+        <p class="text-sm text-slate-500 mt-2 mb-2">Yalnızca satış yapılan müşteriler eklenebilir. Müşteri no ve satış tutarı isteğe bağlıdır. Satış, seçtiğiniz aya yeni satır olarak eklenir.</p>
         <p id="addSaleDestination" class="text-sm font-semibold text-pink-700 mb-4"></p>
         <form id="addSaleForm"><fieldset id="saleFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <label>Şube<input id="sale_branch" class="modern-input" readonly required></label>
@@ -425,8 +425,8 @@
         <label>Satış Tarihi<input id="sale_date" type="datetime-local" class="modern-input" required></label>
         <label>Ad Soyad<input id="sale_name" class="modern-input" required></label>
         <label>Telefon<input id="sale_contact" type="tel" class="modern-input" required></label>
-        <label>Müşteri No<input id="sale_customerNo" class="modern-input" required></label>
-        <label>Satış Tutarı (₺)<input id="sale_amount" type="number" min="0.01" step="0.01" class="modern-input" required></label>
+        <label>Müşteri No (isteğe bağlı)<input id="sale_customerNo" class="modern-input"></label>
+        <label>Satış Tutarı (₺, isteğe bağlı)<input id="sale_amount" type="number" min="0.01" step="0.01" class="modern-input"></label>
         <label>Kategori<select id="sale_category" class="modern-input" required></select></label>
         <label>Kaynak<select id="sale_media" class="modern-input" required></select></label>
         <label class="md:col-span-2">Ürün<input id="sale_product" class="modern-input" required></label>
@@ -2479,33 +2479,17 @@
             document.getElementById('sale_month').value = event.target.value.slice(0, 7);
             updateAddSaleDestination();
         });
-        function requireSaleCustomerNo() {
-            if (pendingSale || document.getElementById('sale_customerNo').value.trim()) return true;
-            window.alert('Yalnızca satış yapılan müşteriler eklenebilir. Müşteri numarası girmek zorunludur.');
-            document.getElementById('sale_customerNo').focus();
-            return false;
-        }
-        document.getElementById('saleSubmit').addEventListener('click', event => {
-            if (!requireSaleCustomerNo()) event.preventDefault();
-        });
-        document.getElementById('sale_customerNo').addEventListener('invalid', event => {
-            if (!document.getElementById('sale_customerNo').value.trim()) {
-                event.preventDefault();
-                requireSaleCustomerNo();
-            }
-        });
         document.getElementById('addSaleForm').addEventListener('submit', async event => {
             event.preventDefault();
             if (saleSaving) return;
-            if (!requireSaleCustomerNo()) return;
             const message = document.getElementById('saleMessage');
             if (!pendingSale) {
                 const data = {branch:currentBranch};
                 for (const key of ['date','name','contact','customerNo','amount','category','media','product','note']) {
                     data[key] = document.getElementById('sale_'+key).value.trim();
-                    if (!data[key]) { message.textContent = 'Tüm alanları doldurun.'; return; }
+                    if (!data[key] && key !== 'customerNo' && key !== 'amount') { message.textContent = 'Zorunlu alanları doldurun.'; return; }
                 }
-                if (!(Number(data.amount)>0) || !Number.isFinite(Number(data.amount))) { message.textContent = 'Geçerli satış tutarı girin.'; return; }
+                if (data.amount && (!(Number(data.amount)>0) || !Number.isFinite(Number(data.amount)))) { message.textContent = 'Geçerli satış tutarı girin.'; return; }
                 if (data.contact.replace(/\D/g,'').length<10) { message.textContent = 'Geçerli telefon girin.'; return; }
                 if (hasCallbackNote(data.note)) { message.textContent = 'Ulaşılamama notuyla satış eklenemez.'; return; }
                 const period = getCurrentSalePeriod(data.date);
