@@ -7,8 +7,7 @@
     
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
@@ -16,7 +15,7 @@
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], },
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], },
                     colors: {
                         brand: {
                             50: '#fdf2f8', 100: '#fce7f3', 200: '#fbcfe8',
@@ -45,793 +44,853 @@
     </script>
 
     <style>
-        /* ============================================================
-           Raf etiketi tasarım sistemi
-           Zemin: soğuk kâğıt grisi raf. Her kayıt beyaz bir etiket.
-           Pembe yalnızca kampanya çıkartması, etkin durum ve ana eylem.
-           ============================================================ */
-        :root {
-            --floor:#F5F6F8; --label:#FFFFFF; --label-2:#F9FAFB;
-            --ink:#101828; --ink-2:#344054; --ink-3:#5D6678;
-            --rule:#DDE1E7; --rule-2:#ECEEF2;
-            --pink:#D11F69; --pink-ink:#A3124F; --pink-wash:#FDECF4; --pink-line:#F2B6D0;
-            --ok:#0E7451; --ok-wash:#E5F4EC; --ok-line:#A9DCC4;
-            --warn:#8F5300; --warn-wash:#FFF4DE; --warn-line:#F0CF8E;
-            --bad:#BE2430; --bad-wash:#FDECEC;
-            --violet:#6539C4; --blue:#1A5EBF; --gray:#5C5F6B;
-            --r-label:12px; --r-ctl:8px;
-            --lift:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
-            --float:0 20px 48px -12px rgba(16,24,40,.22), 0 4px 8px -4px rgba(16,24,40,.06);
-            --font:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-            --mobile-overlay-clearance:76px;
-            --ease:cubic-bezier(.16,1,.3,1);
-        }
-        [hidden], .hidden { display:none !important; }
-        *, *::before, *::after { box-sizing:border-box; }
-        html { -webkit-text-size-adjust:100%; }
-        body {
-            margin:0; min-height:100vh; min-height:100dvh;
-            font-family:var(--font); font-size:0.9375rem; line-height:1.5; color:var(--ink); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; font-feature-settings:'cv11' 1;
-            background:var(--floor); -webkit-tap-highlight-color:transparent; overflow-x:hidden;
-            font-variant-numeric:tabular-nums;
-        }
-        ::selection { background:var(--pink-wash); color:var(--pink-ink); }
-        :focus-visible { outline:2px solid var(--pink); outline-offset:2px; }
-        input, select, textarea, button { font-family:inherit; }
-        ::-webkit-scrollbar { width:10px; height:10px; }
-        ::-webkit-scrollbar-track { background:transparent; }
-        ::-webkit-scrollbar-thumb { background:#C9CCD4; border-radius:10px; border:3px solid var(--floor); }
-        ::-webkit-scrollbar-thumb:hover { background:#A9ADB8; }
-        * { scrollbar-color:#C9CCD4 transparent; scrollbar-width:thin; }
-
-        /* Etiket rakamı: dar kesim, kalın, sabit genişlikli */
-        .fig { font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.02em; line-height:1.1; }
-        .tag-label { font-size:0.8125rem; font-weight:500; color:var(--ink-3); line-height:1.4; }
-
-        /* ---------- Düğmeler ---------- */
-        .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:0 14px; border-radius:var(--r-ctl); border:1px solid var(--rule); background:var(--label); color:var(--ink-2); font-size:0.875rem; font-weight:600; box-shadow:0 1px 2px rgba(16,24,40,.05); line-height:1.2; white-space:nowrap; cursor:pointer; transition-property:border-color, background-color, color, scale; transition-duration:.15s; transition-timing-function:ease-out; text-decoration:none; }
-        @media (hover:hover) { .btn:hover { background:var(--label-2); color:var(--ink); } }
-        .btn:not(:disabled):active { scale:.96; }
-        .btn:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
-        .btn i { font-size:14px; }
-        .btn-primary { background:var(--pink); border-color:var(--pink); color:#fff; }
-        .btn-primary:hover { background:var(--pink-ink); border-color:var(--pink-ink); color:#fff; }
-        .btn-danger { color:var(--bad); }
-        .btn-danger:hover { border-color:#E7A9AE; color:var(--bad); background:var(--bad-wash); }
-        .btn-ok { color:var(--ok); }
-        .btn-ok:hover { border-color:var(--ok-line); color:var(--ok); background:var(--ok-wash); }
-        .btn-icon { width:40px; padding:0; flex-shrink:0; }
-        .btn-round { width:44px; height:44px; padding:0; border-radius:50%; flex-shrink:0; }
-
-        /* ---------- Form alanları ---------- */
-        .modern-input { width:100%; min-height:42px; padding:9px 12px; border:1px solid var(--rule); border-radius:var(--r-ctl); background:var(--label); color:var(--ink); font-size:16px; font-weight:400; box-shadow:0 1px 2px rgba(16,24,40,.04); line-height:1.4; appearance:none; -webkit-appearance:none; transition:border-color .15s, box-shadow .15s; }
-        .modern-input::placeholder { color:#6B6E7A; font-weight:400; }
-        .modern-input:hover:not(:disabled):not([readonly]) { border-color:#AEB2BD; }
-        .modern-input:focus { outline:none; border-color:var(--pink); box-shadow:0 0 0 4px rgba(209,31,105,.12); }
-        .modern-input:disabled { background:var(--label-2); color:#8A8D98; cursor:not-allowed; }
-        .modern-input[readonly] { background:var(--label-2); color:var(--ink-2); }
-        select.modern-input, .select { padding-right:40px; cursor:pointer; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23656874' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; }
-        textarea.modern-input { min-height:96px; resize:vertical; line-height:1.55; }
-        .input-error { border-color:var(--bad) !important; background-color:var(--bad-wash) !important; animation:shake .3s ease-in-out; }
-        @keyframes shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-4px); } 75% { transform:translateX(4px); } }
-        .field { display:flex; flex-direction:column; gap:6px; min-width:0; font-size:0.875rem; font-weight:500; color:var(--ink-2); }
-        .field .optional { font-weight:400; color:var(--ink-3); }
-        .field-icon { position:relative; }
-        .field-icon > i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--ink-3); font-size:14px; pointer-events:none; }
-        .field-icon > .modern-input { padding-left:40px; }
-
-        /* ---------- Bildirim (toast) ---------- */
-        #toast { position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:300; width:min(420px,calc(100% - 24px)); display:flex; align-items:center; gap:12px; padding:12px 16px; border-radius:12px; background:var(--ink); color:#fff; box-shadow:var(--float); transition:transform .45s var(--ease), opacity .3s; pointer-events:none; }
-        #toast.-translate-y-32 { transform:translate(-50%,-140%); }
-        #toast .toast-icon { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; flex-shrink:0; background:rgba(52,199,123,.18); color:#5FD69A; }
-        #toast .toast-icon.is-error { background:rgba(255,92,105,.18); color:#FF8A93; }
-        #toastMessage { font-size:14px; font-weight:600; line-height:1.45; }
-
-        /* ---------- Şampiyon karşılaması ---------- */
-        #championOverlay { position:fixed; inset:0; z-index:110; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:var(--pink); color:#fff; text-align:center; padding:24px; transition:opacity .5s; }
-        #championOverlay .champ-icon { font-size:clamp(64px,12vw,120px); animation:champ-rise 1.1s var(--ease) both; }
-        #championOverlay .champ-hello { font-size:clamp(18px,3vw,24px); font-weight:500; }
-        #championOverlay .champ-title { font-size:clamp(48px,9vw,96px); font-weight:700; line-height:1.05; letter-spacing:-.02em; animation:champ-rise 1.1s .12s var(--ease) both; }
-        @keyframes champ-rise { from { opacity:0; transform:translateY(24px) scale(.96); } to { opacity:1; transform:none; } }
-
-        /* ---------- Giriş ---------- */
-        #loginScreen { position:fixed; inset:0; z-index:60; overflow-y:auto; background:var(--floor); display:flex; align-items:center; justify-content:center; padding:24px 16px calc(24px + env(safe-area-inset-bottom)); }
-        .login-wrap { width:100%; max-width:920px; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:20px; align-items:stretch; }
-        .login-card, .rank-card { background:var(--label); border:1px solid var(--rule-2); border-radius:16px; overflow:hidden; box-shadow:var(--lift); }
-        .login-card { display:flex; flex-direction:column; }
-        .login-head { display:flex; align-items:center; gap:14px; padding:24px 28px; border-bottom:1px solid var(--rule); }
-        .brand-mark { width:44px; height:44px; border-radius:10px; display:grid; place-items:center; background:var(--pink); color:#fff; font-size:20px; flex-shrink:0; }
-        .brand-mark.is-small { width:38px; height:38px; border-radius:10px; font-size:16px; }
-        .login-head h1 { margin:0; font-size:1.375rem; font-weight:600; letter-spacing:-.02em; line-height:1.15; }
-        .login-head p { margin:2px 0 0; font-size:14px; color:var(--ink-3); }
-        .login-body { padding:24px 28px 28px; display:flex; flex-direction:column; gap:16px; }
-        .login-body .modern-input { min-height:46px; }
-        .password-wrap { position:relative; }
-        .password-wrap .modern-input { padding-right:56px; }
-        .password-toggle { position:absolute; top:4px; bottom:4px; right:4px; width:46px; display:grid; place-items:center; border:0; background:transparent; color:var(--ink-3); border-radius:8px; cursor:pointer; }
-        .password-toggle:hover { color:var(--pink); background:var(--pink-wash); }
-        #loginBtn { min-height:46px; font-size:0.9375rem; margin-top:4px; }
-        #loginBtn i { transition:transform .2s var(--ease); }
-        #loginBtn:hover i { transform:translateX(3px); }
-        #loginProgress { border:1px solid var(--rule); background:var(--label-2); border-radius:12px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; color:var(--ink-2); }
-        #loginProgress.hidden { display:none !important; }
-        #loginProgress i { color:var(--pink); margin-top:3px; }
-        #loginProgressText { margin:0; font-weight:700; }
-        #loginProgress p + p { margin:2px 0 0; font-size:13px; color:var(--ink-3); }
-        #loginError { margin:0; padding:12px 14px; border-radius:10px; background:var(--bad-wash); color:var(--bad); font-size:14px; font-weight:600; }
-        .rank-card { display:flex; flex-direction:column; }
-        .rank-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:22px 24px 14px; }
-        .rank-head h2 { margin:0; font-size:1rem; font-weight:600; letter-spacing:-.01em; }
-        .rank-head span { font-size:13px; color:var(--ink-3); }
-        #leaderboardList { padding:0 12px 16px; display:flex; flex-direction:column; gap:8px; flex:1; }
-        .rank-row { display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:4px 12px; padding:12px 14px; border:1px solid var(--rule-2); border-radius:12px; background:var(--label); animation:rank-in .5s var(--ease) both; }
-        .rank-row .fig { width:32px; height:32px; display:grid; place-items:center; border-radius:50%; background:var(--label-2); border:1px solid var(--rule-2); font-size:0.875rem; color:var(--ink-2); }
-        .rank-row strong { font-size:0.9375rem; font-weight:600; overflow-wrap:anywhere; }
-        .rank-row .rank-note { font-size:12px; color:var(--ink-3); font-weight:600; }
-        .rank-row.is-first { background:#FFF7FA; border-color:var(--pink-line); }
-        .rank-row.is-first .fig { color:#fff; background:var(--pink); border-color:var(--pink); }
-        .rank-row.is-first .rank-note { color:var(--pink-ink); }
-        .rank-empty { padding:18px 14px; color:var(--ink-3); font-size:14px; text-align:center; }
-        @keyframes rank-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
-        @media (max-width:860px) {
-            #loginScreen { align-items:flex-start; }
-            .login-wrap { grid-template-columns:minmax(0,1fr); max-width:480px; gap:14px; align-items:start; }
-            #leaderboardList { flex:none; }
-            .login-head { padding:20px; }
-            .login-body { padding:20px; }
-            .rank-head { padding:18px 20px 12px; }
-        }
-
-        /* ---------- Uygulama iskeleti ---------- */
-        #mainApp { width:100%; max-width:1360px; margin:0 auto; padding:0 24px calc(48px + env(safe-area-inset-bottom)); }
-        .appbar { position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:14px; margin:0 -24px 20px; padding:12px 24px; background:var(--label); border-bottom:1px solid var(--rule-2); }
-        .appbar-id { display:flex; align-items:center; gap:12px; min-width:0; flex:1; }
-        .appbar-id > div { min-width:0; }
-        #headerTitle { margin:0; font-size:1.0625rem; font-weight:600; letter-spacing:-.01em; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-        .appbar-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px; }
-        #networkStatusBadge { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--ok); }
-        #networkStatusBadge .dot { width:8px; height:8px; border-radius:50%; background:currentColor; box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent); }
-        #networkStatusBadge.is-offline { color:var(--bad); }
-        #championBadge { display:inline-flex; align-items:center; gap:6px; padding:1px 8px; border-radius:99px; background:var(--pink-wash); color:var(--pink-ink); font-size:0.75rem; font-weight:600; }
-        .appbar-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
-        #lastTime { font-size:12.5px; font-weight:600; color:var(--ink-3); }
-        .sync-label { display:flex; flex-direction:column; align-items:flex-end; line-height:1.25; margin-right:4px; }
-        .sync-label span:first-child { font-size:11px; color:var(--ink-3); font-weight:600; }
-
-        /* ---------- Raf şeridi: özet ---------- */
-        .shelf { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr); background:var(--label); border:1px solid var(--rule-2); box-shadow:var(--lift); border-radius:var(--r-label); margin-bottom:16px; overflow:hidden; }
-        .shelf-seg { padding:18px 22px; min-width:0; display:flex; flex-direction:column; gap:10px; }
-        .shelf-seg + .shelf-seg { border-left:1px solid var(--rule-2); }
-        .shelf-top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
-        .shelf-seg .fig { font-size:clamp(1.625rem,2.4vw,2rem); color:var(--ink); overflow-wrap:anywhere; }
-        .shelf-sub { font-size:13px; color:var(--ink-3); font-weight:600; }
-        #metricDailyCalls { font-size:clamp(1.625rem,2.4vw,2rem); }
-        .meter { height:6px; border-radius:99px; background:var(--rule-2); overflow:hidden; }
-        #metricDailyProgressBar { height:100%; border-radius:inherit; background:var(--pink); transition:width .6s var(--ease); }
-        .meter-row { display:flex; justify-content:space-between; gap:8px; font-size:0.8125rem; font-weight:500; color:var(--ink-3); }
-        #metricDailyStatus { color:var(--pink-ink); font-weight:600; }
-        .conv-row { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
-        #metricConversionDetail { font-size:0.8125rem; color:var(--ink-3); font-weight:500; }
-
-        /* ---------- Uyarı etiketleri ---------- */
-        .notices { display:grid; gap:12px; margin-bottom:16px; }
-        .notice { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:16px; padding:14px 16px; background:var(--label); border:1px solid var(--rule-2); box-shadow:var(--lift); border-radius:var(--r-label); }
-        .notice-sticker { min-width:56px; height:56px; padding:6px 8px; border-radius:10px; background:var(--pink-wash); color:var(--pink-ink); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; }
-        .notice-sticker .fig { font-size:1.375rem; }
-        .notice-sticker span { font-size:0.6875rem; font-weight:500; }
-        .notice-sticker.is-warn { background:var(--warn-wash); color:var(--warn); border:1px solid var(--warn-line); }
-        .notice h2, .notice h3 { margin:0; font-size:0.9375rem; font-weight:600; line-height:1.35; letter-spacing:-.01em; }
-        .notice p { margin:2px 0 0; font-size:0.875rem; color:var(--ink-3); line-height:1.5; }
-        .notice .scope { display:inline-block; margin-right:6px; padding:0 8px; border-radius:99px; background:var(--label-2); border:1px solid var(--rule-2); font-size:0.75rem; font-weight:500; color:var(--ink-2); }
-        .notice.is-warn { border-color:#F5DFB3; background:#FFFCF5; }
-        .notice.is-warn h3 { color:var(--warn); }
-        #missingInfoMessage strong { color:var(--ink); }
-
-        /* ---------- Müşteri listesi (defter) ---------- */
-        .ledger { background:var(--label); border:1px solid var(--rule-2); box-shadow:var(--lift); border-radius:var(--r-label); overflow:hidden; }
-        .ledger-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 20px 0; }
-        .ledger-head h2 { margin:0; font-size:1.0625rem; font-weight:600; letter-spacing:-.015em; }
-        .ledger-head-actions { display:flex; gap:8px; }
-        .crm-filters { display:grid; grid-template-columns:minmax(220px,1.6fr) minmax(150px,.8fr) minmax(170px,.9fr) auto; gap:10px; padding:16px 20px; }
-        .crm-filters > * { min-width:0; }
-        .status-chips-bar { display:flex; align-items:center; gap:12px; padding:0 20px 14px; border-bottom:1px solid var(--rule); }
-        .status-chips { display:flex; gap:6px; flex-wrap:wrap; min-width:0; flex:1; }
-        .status-chip { display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:0 12px; border-radius:99px; border:1px solid var(--rule); background:var(--label); color:var(--ink-2); font-size:0.8125rem; font-weight:500; white-space:nowrap; cursor:pointer; transition:border-color .15s, background-color .15s, color .15s; }
-        @media (hover:hover) { .status-chip:hover { background:var(--label-2); color:var(--ink); } }
-        .status-chip .chip-dot { width:7px; height:7px; border-radius:50%; background:var(--chip-color,#94a3b8); flex-shrink:0; }
-        .status-chip .chip-count { font-weight:600; font-size:0.8125rem; color:var(--ink-3); font-variant-numeric:tabular-nums; }
-        .status-chip[aria-pressed="true"] { background:var(--pink-wash); border-color:var(--pink-line); color:var(--pink-ink); }
-        .status-chip[aria-pressed="true"] .chip-count { color:var(--pink-ink); }
+        :root { --bg-color: #fff1f2; --mobile-overlay-clearance:76px; }
         
-        .list-tools { display:flex; align-items:center; gap:8px; flex-shrink:0; }
-        .list-tools .select { min-height:36px; padding:0 34px 0 12px; border:1px solid var(--rule); border-radius:8px; background-color:var(--label); color:var(--ink-2); font-size:0.8125rem; font-weight:500; appearance:none; -webkit-appearance:none; background-position:right 12px center; }
-        .list-tools label { font-size:0.8125rem; font-weight:500; color:var(--ink-3); }
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: var(--bg-color);
+            color: #1f2937; 
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            background-image: radial-gradient(at 0% 0%, hsla(328,90%,92%,1) 0, transparent 50%), 
+                              radial-gradient(at 50% 0%, hsla(308,83%,93%,1) 0, transparent 50%), 
+                              radial-gradient(at 100% 0%, hsla(347,89%,91%,1) 0, transparent 50%);
+            background-attachment: fixed;
+        }
 
-        /* Masaüstü tablo */
-        .crm-records { overflow-x:auto; }
-        .custom-table { width:100%; border-collapse:collapse; }
-        .custom-table th { position:sticky; top:0; text-align:left; padding:10px 16px; font-size:0.75rem; font-weight:500; color:var(--ink-3); background:var(--label-2); border-bottom:1px solid var(--rule-2); white-space:nowrap; }
-        .custom-table th:first-child { padding-left:20px; }
-        .custom-table th:last-child { padding-right:20px; text-align:right; }
-        .custom-table td { padding:14px 16px; border-bottom:1px solid var(--rule-2); vertical-align:middle; font-size:14px; }
-        .custom-table td:first-child { padding-left:20px; }
-        .custom-table td:last-child { padding-right:20px; text-align:right; }
-        .custom-table tbody tr { transition:background-color .15s; }
-        @media (hover:hover) { .custom-table tbody tr:hover { background:#FAFBFC; } }
-        .custom-table tbody tr:last-child td { border-bottom:0; }
-        .rec-name { font-size:0.875rem; font-weight:600; color:var(--ink); line-height:1.3; overflow-wrap:anywhere; }
-        .rec-meta { font-size:0.8125rem; color:var(--ink-3); line-height:1.5; }
-        .rec-no { display:inline-block; margin-right:6px; color:var(--ink-2); font-weight:500; }
-        .customer-history-link { margin-top:4px; padding:0; border:0; background:none; color:var(--pink-ink); font-size:0.8125rem; font-weight:500; text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px; cursor:pointer; }
-        .customer-contact { display:flex; align-items:center; gap:8px; }
-        .phone { font-size:0.875rem; font-weight:500; font-variant-numeric:tabular-nums; color:var(--ink); letter-spacing:.01em; white-space:nowrap; }
-        .contact-btn { width:32px; height:32px; display:grid; place-items:center; border-radius:8px; border:1px solid var(--rule); color:var(--ink-2); background:var(--label); flex-shrink:0; transition:background-color .15s,color .15s,border-color .15s; }
-        .contact-btn.is-wa { color:#128C4A; }
-        .contact-btn.is-wa:hover { background:#E3F6EB; border-color:#9ED9B6; }
-        .contact-btn.is-tel { color:var(--pink-ink); }
-        .contact-btn.is-tel:hover { background:var(--pink-wash); border-color:var(--pink-line); }
-        .rec-cat { font-size:0.875rem; font-weight:500; color:var(--ink); }
-        .rec-prod { font-size:0.8125rem; color:var(--ink-3); overflow-wrap:anywhere; }
-        .status-cell { display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
-        .status-badge { --st:#475467; --st-bg:#F2F4F7; --st-line:#E4E7EC; display:inline-flex; align-items:center; gap:6px; padding:2px 9px 2px 8px; border-radius:99px; border:1px solid var(--st-line); font-size:0.75rem; font-weight:500; color:var(--st); background:var(--st-bg); white-space:nowrap; line-height:1.5; }
-        .status-badge::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
-        .st-uncalled { --st:#B42318; --st-bg:#FEF3F2; --st-line:#FECDCA; }
-        .st-called { --st:#B54708; --st-bg:#FFFAEB; --st-line:#FEDF89; }
-        .st-sale { --st:#067647; --st-bg:#ECFDF3; --st-line:#ABEFC6; }
-        .st-callback { --st:#5925DC; --st-bg:#F4F3FF; --st-line:#D9D6FE; }
-        .st-visit { --st:#175CD3; --st-bg:#EFF8FF; --st-line:#B2DDFF; }
-        .st-negative { --st:#475467; --st-bg:#F2F4F7; --st-line:#E4E7EC; }
-        .status-note { font-size:0.75rem; color:var(--ink-3); font-weight:400; }
-        .status-note.is-ok { color:var(--ok); }
-        .sale-cell { display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
-        .sale-amount { font-size:0.9375rem; color:var(--ink); }
-        .sale-count { font-size:0.75rem; font-weight:400; color:var(--ink-3); }
-        .sale-none { color:#A3A6B0; font-weight:700; }
-        .amount-missing-badge { display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:6px; background:var(--warn-wash); border:1px solid #FEDF89; color:var(--warn); font-size:0.75rem; font-weight:500; }
-        .edit-btn { min-height:34px; padding:0 12px; font-size:0.8125rem; }
-        /* İmza: durumu yeni değişen etiket fark edilene (yenilenene) kadar işaretli kalır */
-        .custom-table tbody tr.is-changed { background:#FFF8FB; box-shadow:inset 2px 0 0 var(--pink); }
-        .changed-tag { display:inline-flex; align-items:center; gap:4px; margin-left:8px; padding:0 7px; border-radius:99px; background:var(--pink-wash); color:var(--pink-ink); font-size:0.6875rem; font-weight:500; vertical-align:1px; }
-        .empty-row td { padding:56px 20px !important; text-align:center !important; color:var(--ink-3); }
-        .empty-row .empty-mark { width:52px; height:52px; margin:0 auto 12px; border-radius:12px; display:grid; place-items:center; border:1px solid var(--rule); color:#A3A6B0; font-size:20px; }
-        .empty-row strong { display:block; color:var(--ink-2); font-size:15px; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 28px;
+            box-shadow: 0 15px 45px -10px rgba(219, 39, 119, 0.1);
+        }
 
-        .crm-pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; border-top:1px solid var(--rule-2); background:var(--label); }
-        #recordCountInfo { font-size:0.8125rem; font-weight:500; color:var(--ink-2); }
-        .pager { display:flex; align-items:center; gap:8px; }
-        #pageInfo { min-width:64px; text-align:center; font-size:0.875rem; font-weight:500; }
+        .modern-input {
+            width: 100%; padding: 14px 18px; font-size: 0.95rem; border: 1.5px solid #e5e7eb; 
+            border-radius: 16px; background-color: #ffffff; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            color: #374151; font-weight: 600; appearance: none; box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+            min-height: 52px;
+        }
+        .modern-input:focus { outline: none; border-color: #f472b6; background-color: #fff; box-shadow: 0 0 0 4px rgba(244, 114, 182, 0.15); transform: translateY(-1px); }
+        .modern-input:disabled { background-color: #f9fafb; cursor: not-allowed; opacity: 0.8; color: #9ca3af; border-color: #f3f4f6; box-shadow: none; }
+        .input-error { border-color: #e11d48 !important; background-color: #fff1f2 !important; animation: shake 0.3s ease-in-out; }
 
-        /* ---------- Tablet ve telefon: her kayıt bir raf etiketi ---------- */
+        .custom-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .custom-table th { color: #831843; font-weight: 700; font-size: 0.75rem; padding: 20px 24px; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(253, 242, 248, 0.8); border-bottom: 2px solid #fce7f3; }
+        .custom-table td { padding: 20px 24px; font-size: 0.95rem; vertical-align: middle; background: rgba(255, 255, 255, 0.8); border-bottom: 1px solid #fce7f3; transition: all 0.2s ease; }
+        .custom-table tr:hover td { background-color: #fff0f7; }
+
+        .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 9999px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.025em; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .avatar-initials { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; color: white; background: linear-gradient(135deg, #ec4899 0%, #be185d 100%); box-shadow: 0 4px 10px -2px rgba(236, 72, 153, 0.4); border: 2px solid #fff; }
+
+        .customer-history { background:#fff; border:1px solid #f3dce8; border-radius:22px; padding:clamp(18px,3vw,26px); box-shadow:0 3px 12px rgba(131,24,67,.035); }
+        .history-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+        .history-title { display:flex; align-items:center; gap:11px; }
+        .history-title-icon { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; background:#fdf2f8; color:#be185d; }
+        .history-title h4 { font-size:18px; line-height:1.4; font-weight:800; color:#1e293b; margin:0; }
+        .history-title p { font-size:13px; line-height:1.5; color:#64748b; margin:4px 0 0; }
+        .history-counts { display:flex; gap:6px; flex-wrap:wrap; }
+        .history-chip { display:inline-flex; align-items:center; gap:6px; border-radius:8px; padding:7px 10px; font-size:13px; line-height:1.4; font-weight:700; color:#475569; background:#f1f5f9; }
+        .history-chip--sale { color:#047857; background:#ecfdf5; }
+        .history-sales-summary { margin-top:18px; padding:15px 17px; border:1px solid #a7e5d1; border-radius:14px; background:#f0fdf7; display:flex; justify-content:space-between; align-items:center; gap:14px; }
+        .history-sales-summary h5 { margin:0; color:#065f46; font-size:15px; line-height:1.6; font-weight:800; display:flex; align-items:baseline; gap:8px; }
+        .history-sales-summary p { margin:5px 0 0; font-size:13px; color:#3f6e60; line-height:1.6; }
+        .history-total { flex-shrink:0; text-align:right; }
+        .history-total strong { display:block; font-size:clamp(22px,2.5vw,26px); font-weight:800; letter-spacing:-.6px; color:#047857; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+        .history-total .history-total-label { display:block; font-size:12px; line-height:1.5; color:#3f6e60; margin-top:3px; }
+        .history-amount-missing { color:#92400e; background:#fff7e5; border:1px solid #f3d397; border-radius:7px; display:inline-flex; align-items:center; gap:5px; padding:6px 9px; font-size:13px; font-weight:700; line-height:1.5; }
+        .history-list { list-style:none; padding:0 0 0 18px; margin:20px 0 0; position:relative; }
+        .history-list::before { content:''; position:absolute; top:12px; bottom:22px; left:4px; width:2px; background:#f1dce6; }
+        .history-entry { --history-accent:#94a3b8; position:relative; margin-bottom:14px; min-width:0; }
+        .history-entry:last-child { margin-bottom:0; }
+        .history-entry::before { content:''; position:absolute; left:-19px; top:20px; width:12px; height:12px; border-radius:50%; background:var(--history-accent); border:3px solid #fff; box-shadow:0 0 0 1px var(--history-accent); }
+        .history-entry--current { --history-accent:#db2777; }
+        .history-entry--sale { --history-accent:#059669; }
+        .history-card { padding:16px; border:1px solid #e2e8f0; border-radius:14px; background:#fff; }
+        .history-entry--current .history-card { border-color:#f2b8d2; background:#fffafd; box-shadow:inset 3px 0 0 #db2777; }
+        .history-entry--sale:not(.history-entry--current) .history-card { border-color:#b9e6d8; box-shadow:inset 3px 0 0 #059669; }
+        .history-card-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+        .history-date { display:inline-flex; align-items:center; flex-wrap:wrap; gap:7px; font-size:13px; line-height:1.5; color:#475569; font-weight:600; }
+        .history-date i { color:#94a3b8; }
+        .history-time { color:#64748b; margin-left:3px; font-weight:400; }
+        .history-current { color:#be185d; background:#fce7f3; font-size:12px; line-height:1.5; font-weight:800; border-radius:7px; padding:6px 9px; display:inline-flex; align-items:center; gap:6px; }
+        .history-previous { color:#64748b; font-size:13px; line-height:1.5; }
+        .history-product { margin:0; font-size:17px; line-height:1.6; font-weight:800; color:#1e293b; overflow-wrap:anywhere; }
+        .history-customer-number { margin-top:5px; font-size:13px; line-height:1.5; color:#64748b; overflow-wrap:anywhere; }
+        .history-outcome { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:11px; }
+        .history-badge { display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border-radius:7px; font-size:12px; font-weight:700; line-height:1.5; }
+        .history-badge--called { background:#eef2ff; color:#4338ca; }
+        .history-badge--uncalled { background:#fff1f2; color:#be123c; }
+        .history-badge--sale { background:#dff7ed; color:#047857; }
+        .history-badge--negative { background:#fff1f2; color:#9f1239; }
+        .history-badge--followup { background:#fff7e5; color:#92400e; }
+        .history-badge--neutral { background:#f1f5f9; color:#475569; }
+        .history-sale-amount { color:#047857; font-size:18px; line-height:1.5; font-weight:800; margin-left:auto; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+        .history-note { margin-top:13px; padding:11px 12px; border-radius:10px; background:#f8fafc; border:1px solid #edf0f4; }
+        .history-entry--current .history-note { background:#fff; border-color:#f7e5ee; }
+        .history-note-label { display:flex; align-items:center; gap:6px; color:#64748b; font-size:12px; line-height:1.5; font-weight:700; margin-bottom:6px; }
+        .history-note p { color:#334155; margin:0; font-size:15px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
+        .history-note-empty { margin:11px 0 0; color:#64748b; font-size:13px; line-height:1.5; }
+        .history-edit-hint { margin:18px 0 0; padding-top:13px; border-top:1px dashed #edd5e1; color:#64748b; font-size:13px; line-height:1.7; display:flex; align-items:flex-start; gap:8px; }
+        .history-edit-hint i { color:#be185d; margin-top:4px; }
+        .history-title, .history-title > div, .history-sales-summary > div { min-width:0; }
+        .history-chip, .history-current, .history-badge { max-width:100%; overflow-wrap:anywhere; }
+        .history-sales-summary i, .history-title-icon { flex-shrink:0; }
+        .history-total { max-width:100%; }
+        @media (max-width:600px) {
+            .customer-history { padding:16px; border-radius:18px; }
+            .history-title h4 { font-size:17px; }
+            .history-heading { align-items:flex-start; gap:12px; }
+            .history-counts { width:100%; padding-left:0; }
+            .history-sales-summary { align-items:flex-start; flex-direction:column; gap:10px; padding:13px; }
+            .history-total { text-align:left; }
+            .history-card { padding:14px; }
+            .history-card-top { align-items:flex-start; flex-direction:column; gap:9px; }
+            .history-product { font-size:16px; }
+            .history-list { padding-left:14px; }
+            .history-list::before { left:3px; }
+            .history-entry::before { left:-16px; }
+            .history-sale-amount { flex-basis:100%; margin-left:0; margin-top:3px; }
+        }
+
+        /* Başlık/alt işlemler küçülmez; yalnızca orta bölüm kaydırılır. */
+        #editModal { align-items:center; padding:24px; }
+        #editModal .edit-dialog { width:100%; max-width:900px; height:calc(100vh - 48px); height:calc(100dvh - 48px); max-height:1000px; min-height:0; border-radius:24px; overflow:hidden; }
+        #editModal .edit-dialog-header, #editModal .edit-dialog-footer { position:relative; flex:0 0 auto; }
+        #editModal .edit-dialog-header { padding:22px 28px; gap:16px; }
+        #editModal .edit-dialog-title { font-size:26px; line-height:1.3; }
+        #editModal .edit-dialog-title:focus { outline:none; }
+        #editModal .edit-dialog-subtitle { margin-top:5px; font-size:13px; line-height:1.5; text-transform:none; letter-spacing:0; color:#64748b; }
+        #editModal .edit-dialog-close { width:44px; height:44px; min-width:44px; }
+        #editModalScroll { flex:1 1 0%; min-height:0; min-width:0; padding:26px 28px; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; overflow-anchor:none; scroll-padding-block:24px; -webkit-overflow-scrolling:touch; }
+        #editForm { display:flex; flex-direction:column; gap:26px; min-width:0; }
+        #editForm > *, #editForm .grid > * { min-width:0; }
+        #editModal .modern-input { min-height:50px; max-width:100%; font-size:16px; line-height:1.5; padding:12px 14px; }
+        #editModal .modern-input:focus { transform:none; }
+        #editModal label { font-size:14px; line-height:1.5; }
+        #editForm > div > h4 { font-size:15px; line-height:1.5; }
+        #editModal #m_amount { padding-left:40px; font-size:18px; }
+        #editModal #m_note { min-height:112px; }
+        #editModal #m_branch, #editModal #m_date { width:100%; min-width:0; font-size:15px; line-height:1.6; }
+        #editModal #step3box button { min-height:40px; font-size:13px; line-height:1.5; padding:8px 12px; }
+        #editModal #step3box > div > span { font-size:12px; line-height:1.5; }
+        #editModal #customerNoRequiredBadge, #editModal #noteRequiredBadge, #editModal #amountRequiredBadge { font-size:12px; line-height:1.5; }
+        #editModal #m_isOrder:disabled { color:#475569; opacity:1; }
+        #editModal .edit-dialog-footer { display:flex; flex-direction:row; justify-content:flex-end; gap:12px; padding:16px 28px; padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+        #editModal .edit-dialog-footer button { width:auto; min-width:128px; min-height:48px; font-size:15px; line-height:1.5; padding:12px 24px; }
+        #editModal .edit-dialog-footer #updateBtn { min-width:160px; order:2; }
+        #editModal .edit-dialog-footer .edit-dialog-cancel { order:1; }
+        #editModal button:focus-visible, #editModal a:focus-visible { outline:3px solid #be185d; outline-offset:3px; }
+        @media (min-width:641px) and (max-width:1024px) {
+            #editModal { padding:16px; }
+            #editModal .edit-dialog { height:calc(100vh - 32px); height:calc(100dvh - 32px); border-radius:20px; }
+            #editModalScroll { padding:22px; }
+        }
+        @media (max-width:640px) {
+            #editModal { padding:0; }
+            #editModal .edit-dialog { height:100vh; height:100dvh; max-height:none; border-radius:0; }
+            #editModal .edit-dialog-header { padding:16px; padding-top:max(16px,env(safe-area-inset-top)); padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); gap:12px; }
+            #editModal .edit-dialog-title { font-size:22px; }
+            #editModal .edit-dialog-subtitle { font-size:13px; }
+            #editModalScroll { padding:18px 14px 24px; padding-left:max(14px,env(safe-area-inset-left)); padding-right:max(14px,env(safe-area-inset-right)); scroll-padding-block:18px; }
+            #editForm { gap:22px; }
+            #editModal .edit-branch-summary { grid-template-columns:minmax(0,1fr); gap:14px; }
+            #editModal .edit-dialog-footer { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; padding:12px 16px; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+            #editModal .edit-dialog-footer button, #editModal .edit-dialog-footer #updateBtn { min-width:0; width:100%; min-height:48px; padding:12px; }
+        }
+        @media (max-height:560px) and (min-width:641px) {
+            #editModal { padding:8px; }
+            #editModal .edit-dialog { height:calc(100vh - 16px); height:calc(100dvh - 16px); }
+            #editModal .edit-dialog-header { padding:12px 20px; }
+            #editModal .edit-dialog-title { font-size:22px; }
+            #editModal .edit-dialog-footer { padding:10px 20px; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            #editModal, #editModal .edit-dialog, #editModal .modern-input { transition:none; }
+        }
+
+        @media (max-width: 1024px) {
+            .glass-card { border: none; box-shadow: none; background: transparent; border-radius: 0; padding-bottom: 2rem;}
+            .custom-table thead { display: none; }
+            .custom-table, .custom-table tbody, .custom-table tr, .custom-table td { display: block; width: 100%; }
+            .custom-table tr { margin-bottom: 16px; border-radius: 20px; background: white; border: 1px solid #fce7f3; box-shadow: 0 4px 15px -3px rgba(219, 39, 119, 0.1); position: relative; overflow: hidden; padding-bottom: 8px;}
+            .custom-table tr::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #e2e8f0; z-index: 2; }
+            .custom-table td { padding: 14px 16px; border-bottom: 1px solid #f9fafb; display: flex; justify-content: space-between; align-items: center; text-align: right; }
+            .custom-table td:first-child { background: linear-gradient(to right, #fff1f2, #fff); border-bottom: 1px dashed #fbcfe8; padding: 16px; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; }
+            .custom-table td:last-child { border-bottom: none; justify-content: center; padding: 12px 16px; background: #fafaf9; }
+            .custom-table td::before { content: attr(data-label); font-weight: 800; color: #9d174d; font-size: 0.70rem; text-transform: uppercase; text-align: left; margin-right: auto; letter-spacing: 0.05em; }
+            .custom-table td > div, .custom-table td > span { text-align: right; max-width: 65%; }
+            .mobile-action-btn { width: 100%; justify-content: center; padding: 14px; font-size: 1rem; }
+            .mobile-filter-grid { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+        }
+
+        #mainApp .crm-toolbar { flex-direction:column; align-items:stretch; }
+        #mainApp .crm-filters { display:grid; grid-template-columns:minmax(200px,1.5fr) minmax(150px,1fr) minmax(170px,1fr) auto auto auto; width:100%; min-width:0; align-items:center; }
+        #mainApp .crm-filters > * { min-width:0; width:100%; }
+        #mainApp .crm-add { order:5; min-height:52px; }
+        #mainApp .crm-export { order:6; }
+        #mainApp .crm-filters button > span { display:inline; }
+        @media (min-width:1025px) and (max-width:1279px) {
+            #mainApp .crm-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+        }
+
+        /* Alt sağdaki yüzen logolar için cihaz güvenli alanından bağımsız boşluk. */
         @media (max-width:1024px) {
-            #mainApp { padding:0 14px calc(var(--mobile-overlay-clearance) + 24px + env(safe-area-inset-bottom)); }
-            .appbar { margin:0 -14px 14px; padding:10px 14px; padding-top:max(10px,env(safe-area-inset-top)); }
-            .crm-filters { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; padding:14px 14px; }
-            .crm-filters .crm-filter-search { grid-column:1/3; grid-row:1; }
-            .crm-filters .crm-reset { grid-column:3; grid-row:1; width:46px; padding:0; }
-            .crm-filters .crm-reset span { display:none; }
-            .crm-filters .crm-filter-month { grid-column:1; grid-row:2; }
-            .crm-filters .crm-filter-status { grid-column:2/4; grid-row:2; }
-            .c-id .rec-no { display:table; margin-bottom:2px; }
-            .ledger-head { padding:16px 14px 0; }
-            .status-chips-bar { flex-direction:column; align-items:stretch; padding:0 14px 14px; }
-            .status-chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -14px; padding:2px 14px; -webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 28px),transparent); }
-            .status-chips::-webkit-scrollbar { display:none; }
-            .status-chip { min-height:38px; }
-            .list-tools label { display:none; }
-            .list-tools .select { flex:1 1 0; min-width:0; min-height:44px; font-size:15px; }
-            .list-tools #pageSize { flex:0 0 auto; }
-            .ledger { background:transparent; border:0; border-radius:0; overflow:visible; }
-            .ledger-top { background:var(--label); border:1px solid var(--rule-2); box-shadow:var(--lift); border-radius:var(--r-label); margin-bottom:12px; }
-            .status-chips-bar { border-bottom:0; }
-            .crm-records { overflow:visible; }
-            .custom-table thead { display:none; }
-            .custom-table, .custom-table tbody { display:block; }
-            .custom-table tbody { display:grid; gap:12px; }
-            .custom-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"id st" "ph ph" "pr sa" "ac ac"; background:var(--label); border:1px solid var(--rule-2); box-shadow:var(--lift); border-radius:var(--r-label); overflow:hidden; }
-            .custom-table tbody tr:hover { background:var(--label); }
-            .custom-table tbody tr.is-changed { box-shadow:inset 0 0 0 2px var(--pink); background:var(--label); }
-            .custom-table td, .custom-table td:first-child, .custom-table td:last-child { display:block; padding:12px 16px; border:0; text-align:left; font-size:14px; min-width:0; }
-            .custom-table td.c-id { grid-area:id; padding-top:16px; padding-bottom:10px; }
-            .custom-table td.c-st { grid-area:st; padding:16px 16px 10px 0; }
-            .custom-table td.c-st .status-cell { align-items:flex-end; text-align:right; }
-            .custom-table td.c-ph { grid-area:ph; border-top:1px solid var(--rule-2); border-bottom:1px solid var(--rule-2); padding-top:8px; padding-bottom:8px; }
-            .custom-table td.c-pr { grid-area:pr; }
-            .custom-table td.c-sa { grid-area:sa; text-align:right; }
-            .custom-table td.c-sa .sale-cell { align-items:flex-end; }
-            .custom-table td.c-ac { grid-area:ac; padding-top:0; padding-bottom:14px; }
-            .custom-table td.c-pr::before, .custom-table td.c-sa::before { content:attr(data-label); display:block; margin-bottom:2px; font-size:0.75rem; font-weight:400; color:var(--ink-3); }
-            .customer-contact { justify-content:space-between; }
-            .customer-contact .phone { font-size:1rem; flex:1; }
-            .contact-btn { width:44px; height:44px; border-radius:10px; }
-            .edit-btn { width:100%; min-height:44px; font-size:0.875rem; }
-            .sale-amount { font-size:1.125rem; }
-            .custom-table tbody tr.empty-row { display:block; }
-            .crm-pagination { margin-top:12px; border:1px solid var(--rule-2); border-radius:var(--r-label); background:var(--label); flex-wrap:wrap; }
+            #mainApp { padding:12px; padding-bottom:calc(var(--mobile-overlay-clearance) + 28px + env(safe-area-inset-bottom,0px)); }
+            #mainApp > header { gap:14px; margin-bottom:18px; }
+            #headerTitle { font-size:clamp(19px,5vw,25px); overflow-wrap:anywhere; }
+            #networkStatusBadge { font-size:12px; }
+            #metricConversionDetail { font-size:12px; line-height:1.5; }
+            #missingInfoMessage { font-size:13px; line-height:1.6; }
+            #mainApp .crm-list { min-height:0; padding-bottom:0; }
+            #mainApp .crm-toolbar { padding:16px; gap:16px; border:1px solid #fce7f3; border-radius:20px; margin-bottom:14px; background:#fff; }
+            #mainApp .crm-heading > div { display:block; }
+            #mainApp .crm-heading h3 { font-size:18px; }
+            #mainApp .crm-heading p { margin:5px 0 0 0; font-size:13px; }
+            #mainApp .crm-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+            #mainApp .crm-filters > * { width:100%; min-width:0; }
+            #mainApp .crm-filter-search { grid-column:1/-1; order:1; }
+            #mainApp .crm-filter-month { order:2; }
+            #mainApp .crm-filter-status { order:3; }
+            #mainApp .crm-reset { order:4; }
+            #mainApp .crm-export { order:5; }
+            #mainApp .crm-add { grid-column:1/-1; order:0; min-height:48px; font-size:15px; }
+            #mainApp .crm-filters input, #mainApp .crm-filters select { height:50px; min-height:50px; font-size:16px; }
+            #mainApp .crm-filters button { min-height:48px; border-radius:13px; }
+            #mainApp .crm-filters button > span { display:inline; }
+            #mainApp .crm-records { overflow-x:visible; background:transparent; padding-bottom:0; }
+            #mainApp .custom-table tr { border-radius:18px; margin-bottom:14px; padding-bottom:0; }
+            #mainApp .custom-table td { display:grid; grid-template-columns:76px minmax(0,1fr); gap:12px; padding:14px 16px; font-size:14px; }
+            #mainApp .custom-table td::before { margin:0; align-self:center; font-size:11px; line-height:1.5; letter-spacing:0; }
+            #mainApp .custom-table td > div, #mainApp .custom-table td > span { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+            #mainApp .custom-table td:first-child { display:block; padding:18px 16px; }
+            #mainApp .custom-table td:first-child::before, #mainApp .custom-table td:last-child::before { display:none; }
+            #mainApp .custom-table .customer-identity { width:100%; max-width:100%; text-align:left; gap:12px; }
+            #mainApp .custom-table .customer-identity > div:last-child { min-width:0; flex:1; }
+            #mainApp .custom-table .customer-name { font-size:16px; line-height:1.5; }
+            #mainApp .custom-table .customer-meta { font-size:12px; line-height:1.6; }
+            #mainApp .custom-table .customer-history-link { display:inline-block; max-width:100%; padding:8px 0; min-height:36px; font-size:13px; line-height:1.5; text-align:left; }
+            #mainApp .custom-table .customer-contact { justify-content:flex-end; gap:8px; }
+            #mainApp .custom-table .customer-contact > span { flex-basis:100%; font-size:15px; }
+            #mainApp .custom-table .customer-contact a { width:44px; height:44px; }
+            #mainApp .custom-table .customer-contact a[href^="tel:"] { display:flex; }
+            #mainApp .custom-table .customer-product, #mainApp .custom-table .customer-result, #mainApp .custom-table .customer-sale { align-items:flex-end; }
+            #mainApp .custom-table .customer-product > div { font-size:14px; line-height:1.6; }
+            #mainApp .custom-table .customer-product > div:last-child { font-size:13px; }
+            #mainApp .custom-table .customer-result > span { font-size:12px; line-height:1.5; }
+            #mainApp .custom-table .customer-sale > span:last-child { font-size:12px; }
+            #mainApp .custom-table td:last-child { display:block; padding:12px 16px; background:#fff; }
+            #mainApp .custom-table .mobile-action-btn { width:100%; min-height:48px; justify-content:center; padding:12px; font-size:15px; }
+            #mainApp .custom-table .mobile-action-btn > span { display:inline; }
+            #mainApp .custom-table td[colspan] { display:block; padding:32px 16px; text-align:center; }
+            #mainApp .custom-table td[colspan] > div { max-width:100%; text-align:center; }
+            #mainApp .crm-pagination { padding:16px; border:1px solid #fce7f3; border-radius:18px; gap:12px; }
+            #mainApp .crm-pagination > div { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); width:100%; gap:8px; }
+            #btnPrev, #btnNext { min-width:0; min-height:46px; justify-content:center; padding:10px; font-size:13px; }
+            #pageInfo { min-width:60px; padding:12px 8px; }
+            #editModal .edit-dialog-footer { padding-bottom:calc(var(--mobile-overlay-clearance) + env(safe-area-inset-bottom,0px)); }
+            #editModalScroll { padding-bottom:28px; scroll-padding-bottom:28px; }
+            #addModal { padding:14px; padding-bottom:calc(var(--mobile-overlay-clearance) + 20px + env(safe-area-inset-bottom,0px)); }
+            #addModal .add-dialog { margin:0 auto; padding:20px 16px; border-radius:20px; }
+            #addModal .modern-input { font-size:16px; min-height:50px; }
+            #saleSubmit { width:100%; min-height:50px; }
+            #duplicateWarningModal { padding:16px; padding-bottom:calc(var(--mobile-overlay-clearance) + env(safe-area-inset-bottom,0px)); }
+            #duplicateWarningModal > div { max-height:calc(100vh - var(--mobile-overlay-clearance) - 32px - env(safe-area-inset-bottom,0px)); max-height:calc(100dvh - var(--mobile-overlay-clearance) - 32px - env(safe-area-inset-bottom,0px)); overflow-y:auto; overscroll-behavior-y:contain; }
         }
-        @media (min-width:700px) and (max-width:1024px) {
-            .custom-table tbody { grid-template-columns:repeat(2,minmax(0,1fr)); }
-            .custom-table tbody tr.empty-row { grid-column:1/-1; }
-        }
-        @media (min-width:1025px) { .ledger-top { display:contents; } .c-tel { display:none !important; } }
-        @media (max-width:860px) {
-            .appbar .sync-label, .appbar .btn-text { display:none; }
-            .appbar .btn { width:40px; padding:0; }
-            .shelf { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
-            .shelf-seg:first-child { grid-column:1/-1; }
-            .shelf-seg:nth-child(2) { border-left:0; border-top:1px solid var(--rule-2); }
-            .shelf-seg:nth-child(3) { border-top:1px solid var(--rule-2); }
-            .shelf-seg { padding:14px 16px; }
-            .notice { grid-template-columns:auto minmax(0,1fr); gap:14px; }
-            .notice > .btn { grid-column:1/-1; width:100%; }
-        }
-        @media (max-width:520px) {
-            #headerTitle { font-size:17px; }
-            .ledger-head .btn-text { display:none; }
-            .ledger-head .btn { width:44px; padding:0; }
-            .crm-pagination { justify-content:center; }
-            .crm-pagination .pager { width:100%; }
-            .crm-pagination .pager .btn { flex:1 1 0; min-width:0; padding-inline:10px; }
+        @media (max-width:640px) {
+            #mainApp .panel-daily-target { grid-column:1/-1; }
+            #mainApp .panel-conversion-values { flex-wrap:wrap; gap:2px 8px; }
         }
         @media (max-width:360px) {
-            .crm-filters .crm-filter-month, .crm-filters .crm-filter-status { grid-column:1/-1; grid-row:auto; }
-            .custom-table tbody tr { grid-template-columns:minmax(0,1fr); grid-template-areas:"st" "id" "ph" "pr" "sa" "ac"; }
-            .custom-table td.c-st { padding:14px 16px 0; }
-            .custom-table td.c-st .status-cell { align-items:flex-start; text-align:left; }
-            .custom-table td.c-sa { text-align:left; }
-            .custom-table td.c-sa .sale-cell { align-items:flex-start; }
+            #mainApp .crm-filter-month, #mainApp .crm-filter-status { grid-column:1/-1; }
+            #mainApp .custom-table td { grid-template-columns:64px minmax(0,1fr); gap:8px; padding-inline:14px; }
         }
 
-        /* ---------- Diyaloglar ---------- */
-        .dialog-backdrop { position:fixed; inset:0; background:rgba(21,22,28,.5); display:flex; align-items:center; justify-content:center; padding:24px; }
-        .dialog { width:100%; background:var(--label); border-radius:14px; box-shadow:var(--float); display:flex; flex-direction:column; overflow:hidden; max-height:calc(100dvh - 48px); }
-        .dialog-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:20px 24px; border-bottom:1px solid var(--rule); flex:0 0 auto; }
-        .dialog-head h2, .dialog-head h3 { margin:0; font-size:1.125rem; font-weight:600; letter-spacing:-.015em; line-height:1.25; }
-        .dialog-head h3:focus { outline:none; }
-        .dialog-head p { margin:4px 0 0; font-size:0.875rem; color:var(--ink-3); }
-        .dialog-body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:22px 24px; background:var(--label-2); }
-        .dialog-foot { flex:0 0 auto; display:flex; justify-content:flex-end; gap:10px; padding:14px 24px; padding-bottom:max(14px,env(safe-area-inset-bottom)); border-top:1px solid var(--rule); background:var(--label); }
-        .dialog-foot .btn { min-height:42px; min-width:120px; }
-
-        #addModal { position:fixed; inset:0; z-index:80; }
-        #addModal .dialog { max-width:720px; }
-        #addSaleDestination:not(:empty) { display:inline-flex; align-items:center; gap:8px; margin-bottom:16px; padding:6px 10px; border-radius:8px; background:var(--pink-wash); color:var(--pink-ink); font-size:13.5px; font-weight:700; }
-        #saleFields { border:0; margin:0; padding:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
-        #saleFields .span-2 { grid-column:1/-1; }
-        #saleMessage { margin:0; }
-        #saleMessage:not(:empty) { margin-top:14px; padding:10px 12px; border-radius:10px; background:var(--warn-wash); color:var(--warn); font-weight:600; font-size:14px; }
-
-        #editModal { position:fixed; inset:0; z-index:70; }
-        #editModal .dialog { max-width:880px; height:calc(100dvh - 48px); max-height:1000px; transition:transform .35s var(--ease); }
-        #editModal .dialog.translate-y-full { transform:translateY(24px); }
-        #editForm { display:flex; flex-direction:column; gap:18px; min-width:0; }
-        .edit-meta { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); background:var(--label); border:1px solid var(--rule-2); border-radius:12px; }
-        .edit-meta > div { padding:12px 16px; min-width:0; }
-        .edit-meta > div + div { border-left:1px solid var(--rule-2); }
-        .edit-meta input { width:100%; border:0; background:transparent; padding:0; margin-top:2px; font-size:0.9375rem; font-weight:500; color:var(--ink); font-variant-numeric:tabular-nums; }
-        .edit-meta input:focus { outline:none; }
-        .form-block { background:var(--label); border:1px solid var(--rule-2); border-radius:12px; padding:18px; box-shadow:var(--lift); }
-        .form-block > h4 { margin:0 0 14px; display:flex; align-items:center; gap:10px; font-size:0.9375rem; font-weight:600; letter-spacing:-.01em; }
-        .form-block > h4 .step-no { width:26px; height:26px; border-radius:7px; display:grid; place-items:center; background:var(--ink); color:#fff; font-size:13px; font-weight:600; }
-        .form-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
-        .form-grid .span-2 { grid-column:1/-1; }
-        .label-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-        .req-badge { color:var(--bad); font-weight:700; font-size:12.5px; }
-        #m_whatsappBtn { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border-radius:7px; border:1px solid #9ED9B6; background:#E3F6EB; color:#0F6E3B; font-size:12.5px; font-weight:700; text-decoration:none; }
-        .steps { display:grid; gap:10px; }
-        .step-box { padding:14px; border:1px solid var(--rule-2); border-radius:10px; background:var(--label); transition:border-color .2s, opacity .2s; }
-        .step-box.border-pink-300 { border-color:var(--pink-line); background:#FFFBFD; }
-        .step-box.opacity-50 { opacity:.5; }
-        .step-box.pointer-events-none { pointer-events:none; }
-        .quick-notes { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; padding-top:10px; border-top:1px solid var(--rule); }
-        .quick-notes > span { width:100%; font-size:0.75rem; font-weight:500; color:var(--ink-3); }
-        .quick-note { min-height:34px; padding:0 12px; border-radius:99px; border:1px solid var(--rule); background:var(--label); color:var(--ink-2); font-size:0.8125rem; font-weight:500; cursor:pointer; transition-property:background-color,color,border-color; transition-duration:.15s; }
-        .quick-note:hover { border-color:var(--pink-line); color:var(--pink-ink); background:var(--pink-wash); }
-        #step4box { background:var(--ok-wash); border-color:var(--ok-line); }
-        #step4box > h4 { color:var(--ok); }
-        #step4box > h4 .step-no { background:var(--ok); }
-        .money-input { position:relative; }
-        .money-input span { position:absolute; left:12px; top:50%; transform:translateY(-50%); font-weight:500; color:var(--ink-3); font-size:1rem; }
-        .money-input .modern-input { padding-left:30px; font-size:1.125rem; font-weight:600; font-variant-numeric:tabular-nums; }
-        #m_note { min-height:110px; }
-
-        /* Müşteri geçmişi */
-        .customer-history { background:var(--label); border:1px solid var(--rule); border-radius:12px; padding:18px; }
-        .history-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
-        .history-title { display:flex; align-items:center; gap:11px; min-width:0; }
-        .history-title > div { min-width:0; }
-        .history-title-icon { width:36px; height:36px; display:grid; place-items:center; border-radius:9px; background:var(--pink-wash); color:var(--pink-ink); flex-shrink:0; }
-        .history-title h4 { font-size:17px; line-height:1.35; font-weight:600; margin:0; }
-        .history-title p { font-size:13px; color:var(--ink-3); margin:2px 0 0; }
-        .history-counts { display:flex; gap:6px; flex-wrap:wrap; }
-        .history-chip, .history-badge, .history-current { display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:4px 9px; border-radius:6px; font-size:12.5px; font-weight:700; line-height:1.4; overflow-wrap:anywhere; background:var(--label-2); color:var(--ink-2); }
-        .history-chip--sale, .history-badge--sale { background:var(--ok-wash); color:var(--ok); }
-        .history-badge--called { background:#EEF0FB; color:#3B3FA8; }
-        .history-badge--uncalled, .history-badge--negative { background:var(--bad-wash); color:var(--bad); }
-        .history-badge--followup { background:var(--warn-wash); color:var(--warn); }
-        .history-badge--neutral { background:var(--label-2); color:var(--ink-2); }
-        .history-sales-summary { margin-top:16px; padding:14px 16px; border:1px solid var(--ok-line); border-radius:10px; background:var(--ok-wash); display:flex; justify-content:space-between; align-items:center; gap:14px; }
-        .history-sales-summary > div { min-width:0; }
-        .history-sales-summary h5 { margin:0; color:var(--ok); font-size:15px; font-weight:600; display:flex; align-items:baseline; gap:8px; }
-        .history-sales-summary p { margin:4px 0 0; font-size:13px; color:#2E5E4B; }
-        .history-total { flex-shrink:0; text-align:right; max-width:100%; }
-        .history-total strong { display:block; font-size:1.5rem; font-weight:600; color:var(--ok); line-height:1.1; overflow-wrap:anywhere; }
-        .history-total .history-total-label { display:block; font-size:12px; color:#2E5E4B; margin-top:2px; }
-        .history-amount-missing { display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:6px; background:var(--warn-wash); border:1px solid var(--warn-line); color:var(--warn); font-size:12.5px; font-weight:700; }
-        .history-list { list-style:none; padding:0 0 0 18px; margin:18px 0 0; position:relative; }
-        .history-list::before { content:''; position:absolute; top:12px; bottom:22px; left:4px; width:2px; background:var(--rule-2); }
-        .history-entry { --history-accent:#A3A6B0; position:relative; margin-bottom:12px; min-width:0; }
-        .history-entry:last-child { margin-bottom:0; }
-        .history-entry::before { content:''; position:absolute; left:-19px; top:20px; width:12px; height:12px; border-radius:3px; background:var(--history-accent); border:2px solid var(--label); }
-        .history-entry--current { --history-accent:var(--pink); }
-        .history-entry--sale { --history-accent:var(--ok); }
-        .history-card { padding:14px 16px; border:1px solid var(--rule-2); border-radius:10px; background:var(--label); }
-        .history-entry--current .history-card { border-color:var(--pink-line); background:#FFFBFD; }
-        .history-entry--sale:not(.history-entry--current) .history-card { border-color:var(--ok-line); }
-        .history-card-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
-        .history-date { display:inline-flex; align-items:center; flex-wrap:wrap; gap:7px; font-size:13px; color:var(--ink-2); font-weight:600; }
-        .history-date i { color:#A3A6B0; }
-        .history-time { color:var(--ink-3); margin-left:3px; font-weight:400; }
-        .history-current { background:var(--pink-wash); color:var(--pink-ink); }
-        .history-previous { color:var(--ink-3); font-size:13px; }
-        .history-product { margin:0; font-size:16px; font-weight:600; overflow-wrap:anywhere; }
-        .history-customer-number { margin:4px 0 0; font-size:13px; color:var(--ink-3); overflow-wrap:anywhere; }
-        .history-outcome { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:10px; }
-        .history-sale-amount { margin-left:auto; color:var(--ok); font-size:1.0625rem; font-weight:600; overflow-wrap:anywhere; }
-        .history-note { margin-top:12px; padding:10px 12px; border-radius:8px; background:var(--label-2); border:1px solid var(--rule-2); }
-        .history-note-label { display:flex; align-items:center; gap:6px; color:var(--ink-3); font-size:12px; font-weight:700; margin-bottom:4px; }
-        .history-note p { color:var(--ink-2); margin:0; font-size:14.5px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
-        .history-note-empty { margin:10px 0 0; color:var(--ink-3); font-size:13px; }
-        .history-edit-hint { margin:16px 0 0; padding-top:12px; border-top:1px solid var(--rule); color:var(--ink-3); font-size:13px; line-height:1.65; display:flex; gap:8px; }
-        .history-edit-hint i { color:var(--pink); margin-top:4px; }
-
-        /* Mükerrer satış */
-        #duplicateWarningModal { position:fixed; inset:0; z-index:90; }
-        #duplicateWarningModal .dialog { max-width:460px; }
-        .dup-head { display:flex; gap:14px; align-items:center; padding:22px 22px 0; }
-        .dup-head .notice-sticker { min-width:44px; height:44px; padding:0; justify-content:center; font-size:1.125rem; }
-        .dup-head h3 { margin:0; font-size:1.125rem; font-weight:600; }
-        .dup-head p { margin:2px 0 0; font-size:0.8125rem; font-weight:500; color:var(--warn); }
-        .dup-body { padding:16px 22px 0; }
-        .dup-box { border:1px solid var(--warn-line); background:#FFFCF5; border-radius:12px; padding:14px 16px; }
-        .dup-box > p { margin:0; font-size:14.5px; font-weight:600; color:var(--ink); line-height:1.6; }
-        #duplicateWarningCustomer { margin-top:6px !important; font-size:13px !important; color:var(--ink-2) !important; }
-        .dup-facts { margin-top:12px; padding-top:12px; border-top:1px solid var(--warn-line); display:grid; gap:6px; font-size:13.5px; }
-        .dup-facts > div { display:flex; justify-content:space-between; gap:12px; align-items:baseline; }
-        .dup-facts span:first-child { color:var(--ink-3); font-weight:600; }
-        #duplicateWarningAmount { font-size:1.125rem; color:var(--ok); }
-        .dup-help { margin-top:12px; font-size:13px; color:var(--ink-2); line-height:1.65; }
-        .dup-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:18px 22px 22px; }
-        .dup-actions .btn { min-height:54px; flex-direction:column; gap:2px; white-space:normal; text-align:center; }
-        .dup-actions .btn small { font-size:0.75rem; font-weight:400; opacity:.85; }
-        .btn-warn { background:var(--warn); border-color:var(--warn); color:#fff; }
-        .btn-warn:hover { background:#744300; border-color:#744300; color:#fff; }
-
-        /* Yeni sürüm bandı */
-        #updateBanner { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:250; width:min(560px,calc(100% - 24px)); display:flex; align-items:center; gap:14px; padding:12px 14px; border-radius:14px; background:var(--ink); color:#fff; box-shadow:var(--float); }
-        #updateBanner .update-icon { width:38px; height:38px; border-radius:10px; display:grid; place-items:center; background:var(--pink); color:#fff; flex-shrink:0; }
-        #updateBanner p { margin:0; font-size:14px; line-height:1.45; flex:1; min-width:0; }
-        #updateBanner p span { display:block; font-size:12.5px; color:#B9BCC6; }
-        #updateBanner a, #updateBanner button { flex-shrink:0; min-height:40px; padding:0 14px; border-radius:9px; font-size:13.5px; font-weight:600; border:0; display:inline-flex; align-items:center; cursor:pointer; text-decoration:none; }
-        #updateBanner a { background:var(--pink); color:#fff; }
-        #updateBanner button { background:transparent; color:#B9BCC6; }
-
+        #uncalledNotification { border:1px solid #f4bed3; border-left:5px solid #db2777; border-radius:20px; background:#fff; box-shadow:0 6px 20px rgba(157,23,77,.06); }
+        .call-alert-layout { display:flex; align-items:center; gap:18px; padding:20px 22px; }
+        .call-alert-number { display:flex; flex-direction:column; align-items:center; justify-content:center; flex-shrink:0; min-width:76px; padding:12px; border-radius:14px; background:#fff1f6; color:#be185d; }
+        .call-alert-number strong { font-size:32px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; }
+        .call-alert-number span { font-size:11px; font-weight:700; margin-top:5px; }
+        .call-alert-copy { flex:1; min-width:0; }
+        .call-alert-copy h4 { margin:0; display:flex; align-items:baseline; gap:8px; color:#831843; font-size:19px; font-weight:800; line-height:1.5; }
+        .call-alert-copy h4 i { font-size:15px; color:#db2777; flex-shrink:0; }
+        .call-alert-copy p { margin:5px 0 0; color:#64748b; font-size:14px; line-height:1.7; }
+        .call-alert-scope { display:inline-flex; align-items:center; gap:5px; color:#9d174d; background:#fdf2f8; border-radius:6px; padding:2px 7px; font-size:12px; font-weight:600; margin-right:6px; }
+        .call-alert-button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:48px; min-width:132px; flex-shrink:0; padding:12px 20px; border:1px solid #be185d; border-radius:12px; background:#be185d; color:#fff; font-size:14px; font-weight:700; transition:background-color .15s; }
+        .call-alert-button:hover { background:#9d174d; }
+        .call-alert-button:focus-visible { outline:3px solid #db2777; outline-offset:4px; }
         @media (max-width:640px) {
-            .dialog-backdrop { padding:0; align-items:stretch; }
-            .dialog, #editModal .dialog { max-width:none; height:100dvh; max-height:none; border-radius:0; }
-            #duplicateWarningModal.dialog-backdrop { align-items:flex-end; }
-            #duplicateWarningModal .dialog { height:auto; max-height:92dvh; border-radius:14px 14px 0 0; padding-bottom:env(safe-area-inset-bottom); }
-            .dialog-head { padding:14px 16px; padding-top:max(14px,env(safe-area-inset-top)); }
-            .dialog-head h2, .dialog-head h3 { font-size:1.0625rem; }
-            .dialog-body { padding:14px; }
-            .dialog-foot { display:grid; grid-template-columns:1fr 1fr; padding:12px 14px; padding-bottom:max(12px,env(safe-area-inset-bottom)); }
-            .dialog-foot .btn { min-width:0; width:100%; }
-            #saleFields, .form-grid, .edit-meta { grid-template-columns:minmax(0,1fr); }
-            .edit-meta > div + div { border-left:0; border-top:1px solid var(--rule-2); }
-            .form-block { padding:14px; }
-            .history-sales-summary { flex-direction:column; align-items:flex-start; }
-            .history-total { text-align:left; }
-            .history-card-top { flex-direction:column; align-items:flex-start; }
-            .history-sale-amount { flex-basis:100%; margin-left:0; }
-            #updateBanner { bottom:calc(var(--mobile-overlay-clearance) + 8px); flex-wrap:wrap; }
-            #updateBanner a { flex:1; justify-content:center; }
+            #uncalledNotification { border-radius:16px; }
+            .call-alert-layout { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:start; gap:14px; padding:16px; }
+            .call-alert-number { min-width:64px; padding:11px 9px; border-radius:11px; }
+            .call-alert-number strong { font-size:28px; }
+            .call-alert-copy h4 { font-size:16px; gap:6px; }
+            .call-alert-copy p { font-size:13px; }
+            .call-alert-scope { display:table; margin:0 0 4px; }
+            .call-alert-button { grid-column:1/-1; width:100%; }
         }
-        .only-sm { display:none; }
-        @media (max-width:520px) { .only-sm { display:inline; } }
-        .modern-input::placeholder { color:#667085; }
-        @media (prefers-reduced-motion:reduce) {
-            *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+
+        /* --- Hızlı durum çipleri --- */
+        .status-chips-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:14px 32px; border-bottom:1px solid #fce7f3; background:rgba(255,255,255,.7); }
+        .status-chips { display:flex; gap:8px; flex-wrap:wrap; min-width:0; }
+        .status-chip { display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:6px 12px; border-radius:999px; border:1px solid #e2e8f0; background:#fff; color:#475569; font-size:13px; font-weight:700; line-height:1.3; cursor:pointer; transition:background-color .15s,border-color .15s,color .15s; white-space:nowrap; }
+        .status-chip:hover { border-color:#f9a8d4; color:#be185d; }
+        .status-chip:focus-visible { outline:3px solid #db2777; outline-offset:2px; }
+        .status-chip .chip-dot { width:8px; height:8px; border-radius:50%; background:var(--chip-color,#94a3b8); flex-shrink:0; }
+        .status-chip .chip-count { min-width:22px; padding:1px 7px; border-radius:999px; background:#f1f5f9; color:#334155; font-size:12px; font-variant-numeric:tabular-nums; text-align:center; }
+        .status-chip[aria-pressed="true"] { background:#be185d; border-color:#be185d; color:#fff; }
+        .status-chip[aria-pressed="true"] .chip-count { background:rgba(255,255,255,.22); color:#fff; }
+        .status-chip[aria-pressed="true"] .chip-dot { background:#fff; }
+        .list-tools { display:flex; align-items:center; gap:8px; margin-left:auto; }
+        .list-tools select { min-height:36px; border:1px solid #e2e8f0; border-radius:10px; padding:6px 30px 6px 10px; font-size:13px; font-weight:600; color:#334155; background:#fff; cursor:pointer; }
+        .list-tools select:focus-visible { outline:3px solid #db2777; outline-offset:2px; }
+        .list-tools label { font-size:12px; font-weight:700; color:#64748b; }
+        @media (max-width:1024px) {
+            .status-chips-bar { padding:12px 0; background:transparent; border:none; }
+            .status-chips { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; margin:0 -2px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+            .status-chips::-webkit-scrollbar { display:none; }
+            .list-tools { width:100%; }
+            .list-tools { margin-left:0; }
+            .list-tools label { display:none; }
+            .list-tools select { flex:1 1 0; min-width:0; min-height:44px; font-size:15px; }
+            .list-tools #pageSize { flex:0 0 auto; }
         }
+
+        /* Mobil kartın sol renk şeridi (satır başına <style> yerine CSS değişkeni) */
+        @media (max-width:1024px) { .custom-table tr::before { background: var(--row-accent, #e2e8f0) !important; } }
+
+        .amount-missing-badge { display:inline-flex; align-items:center; gap:5px; color:#92400e; background:#fff7e5; border:1px solid #f3d397; border-radius:7px; padding:3px 8px; font-size:11px; font-weight:800; }
+
+        /* --- Müşteri Ekle penceresi --- */
+        #addModal .add-dialog { border:1px solid #fce7f3; box-shadow:0 25px 60px -15px rgba(131,24,67,.35); }
+        #addModal .add-dialog-header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+        #addModal .add-dialog-header h2 { font-size:24px; font-weight:800; color:#1e293b; line-height:1.3; }
+        #addModal .add-close { width:44px; height:44px; flex-shrink:0; border-radius:50%; border:1px solid #e2e8f0; background:#f1f5f9; color:#64748b; display:grid; place-items:center; transition:background-color .15s,color .15s; }
+        #addModal .add-close:hover { background:#fff1f2; color:#e11d48; }
+        #addModal .add-close:focus-visible, #addModal button:focus-visible { outline:3px solid #be185d; outline-offset:3px; }
+        #addModal #saleFields > label { display:flex; flex-direction:column; gap:6px; font-size:14px; font-weight:700; color:#475569; min-width:0; }
+        #addModal #saleFields .optional { font-weight:500; color:#94a3b8; }
+        #addModal #sale_note { min-height:96px; resize:vertical; }
+        #addModal .add-destination { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:10px; background:#fdf2f8; color:#9d174d; font-size:13px; font-weight:700; }
+        #addModal .add-dialog-footer { display:flex; justify-content:flex-end; gap:12px; margin-top:8px; }
+        #addModal #saleSubmit { min-height:48px; padding:12px 28px; border-radius:14px; background:linear-gradient(90deg,#db2777,#9333ea); box-shadow:0 10px 20px -8px rgba(219,39,119,.5); }
+        #addModal #saleSubmit:disabled { opacity:.6; cursor:wait; }
+        #addModal .add-cancel { min-height:48px; padding:12px 20px; border-radius:14px; background:#f8fafc; color:#64748b; font-weight:700; border:1px solid #e2e8f0; }
+        #saleMessage:not(:empty) { padding:10px 12px; border-radius:10px; background:#fff7ed; color:#9a3412; font-weight:600; }
+
+        /* --- Giriş: şifre göster/gizle --- */
+        .password-toggle { position:absolute; inset-block:0; right:6px; width:48px; display:grid; place-items:center; color:#db2777; border-radius:12px; }
+        .password-toggle:focus-visible { outline:3px solid #f472b6; outline-offset:-3px; }
+
+        /* --- Yeni sürüm bandı --- */
+        #updateBanner { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:250; width:min(560px,calc(100% - 32px)); display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:18px; background:#1e1b2e; color:#fff; box-shadow:0 20px 40px -12px rgba(15,23,42,.45); }
+        #updateBanner[hidden] { display:none; }
+        #updateBanner .update-icon { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:rgba(236,72,153,.2); color:#f9a8d4; flex-shrink:0; }
+        #updateBanner p { margin:0; font-size:14px; line-height:1.5; flex:1; min-width:0; }
+        #updateBanner p span { display:block; font-size:12px; color:#cbd5e1; }
+        #updateBanner a, #updateBanner button { flex-shrink:0; min-height:40px; padding:8px 14px; border-radius:11px; font-size:13px; font-weight:800; }
+        #updateBanner a { background:#ec4899; color:#fff; display:inline-flex; align-items:center; }
+        #updateBanner button { color:#cbd5e1; }
+        @media (max-width:640px) { #updateBanner { bottom:calc(var(--mobile-overlay-clearance) + 8px); flex-wrap:wrap; } #updateBanner a { flex:1; justify-content:center; } }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #fbcfe8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #f472b6; }
+        /* --- Kompakt mobil/tablet müşteri kartı ---
+           Kart tek sütun yerine ızgara: kimlik üstte, telefon ve arama düğmeleri tek satırda,
+           ürün + durum yan yana, satış + Düzenle yan yana. Kart boyu yaklaşık yarıya iner. */
+        @media (max-width:1024px) {
+            #mainApp .custom-table tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; }
+            #mainApp .custom-table tr > td { width:auto; }
+            #mainApp .custom-table td:first-child { grid-column:1/-1; padding:14px 16px 12px 20px; }
+            #mainApp .custom-table .avatar-initials { width:42px; height:42px; font-size:15px; }
+            #mainApp .custom-table .customer-name { font-size:16px; line-height:1.35; }
+            #mainApp .custom-table .customer-meta { font-size:12px; line-height:1.5; margin-top:1px; }
+            #mainApp .custom-table .customer-history-link { min-height:32px; padding:6px 0 0; }
+            #mainApp .custom-table td:not(:first-child):not(:last-child) { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:6px; padding:10px 14px 10px 20px; text-align:left; border-bottom:1px solid #f8eef3; }
+            #mainApp .custom-table td:not(:first-child):not(:last-child)::before { align-self:flex-start; margin:0; text-align:left; font-size:10.5px; line-height:1.3; color:#9d174d; opacity:.85; }
+            #mainApp .custom-table td:not(:first-child) > div, #mainApp .custom-table td:not(:first-child) > span { text-align:left; align-items:flex-start; max-width:100%; width:100%; }
+            /* İletişim: tam genişlik; numara solda, WhatsApp/Ara sağda */
+            #mainApp .custom-table td:nth-child(2) { grid-column:1/-1; flex-direction:row !important; align-items:center !important; }
+            #mainApp .custom-table td:nth-child(2)::before { display:none; }
+            #mainApp .custom-table .customer-contact { flex-wrap:nowrap; justify-content:flex-start; align-items:center; gap:8px; }
+            #mainApp .custom-table .customer-contact > * { margin:0; align-self:center; }
+            #mainApp .custom-table .customer-contact > span { flex:1 1 auto; flex-basis:auto; font-size:16px; font-variant-numeric:tabular-nums; letter-spacing:.01em; color:#334155; }
+            #mainApp .custom-table .customer-contact a { width:44px; height:44px; flex-shrink:0; }
+            /* Ürün | Durum yan yana */
+            #mainApp .custom-table td:nth-child(3) { border-right:1px solid #f8eef3; }
+            #mainApp .custom-table .customer-product > div { font-size:14px; line-height:1.45; }
+            #mainApp .custom-table .customer-product > div:last-child { font-size:12.5px; }
+            #mainApp .custom-table .customer-result { gap:6px; }
+            #mainApp .custom-table .customer-result > span { font-size:11.5px; line-height:1.4; }
+            /* Satış | Düzenle yan yana */
+            #mainApp .custom-table td:nth-child(5) { border-bottom:none; border-right:1px solid #f8eef3; }
+            #mainApp .custom-table td:last-child { display:flex; align-items:center; justify-content:center; padding:10px 14px; background:#fff; }
+            #mainApp .custom-table .mobile-action-btn { min-height:46px; font-size:14px; }
+            #mainApp .custom-table td[colspan] { grid-column:1/-1; }
+            /* Durum çipleri yatay kayar: sağ kenarda devam ettiğini belli eden solma */
+            .status-chips { -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent); padding-right:24px; }
+            #metricDailyPct, #metricDailyStatus { font-size:12px; }
+        }
+        /* Tablet: kartlar iki sütun */
+        @media (min-width:700px) and (max-width:1024px) {
+            #mainApp .custom-table tbody { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+            #mainApp .custom-table tbody tr { margin-bottom:0; }
+            #mainApp .custom-table tbody tr:only-child, #mainApp .custom-table tbody tr:has(td[colspan]) { grid-column:1/-1; }
+        }
+        /* Çok dar ekran (≤360px): ürün/durum ve satış/düzenle alt alta */
+        @media (max-width:360px) {
+            #mainApp .custom-table tr { grid-template-columns:minmax(0,1fr); }
+            #mainApp .custom-table td:nth-child(3), #mainApp .custom-table td:nth-child(5) { border-right:none; }
+            #mainApp .custom-table td:nth-child(5) { border-bottom:1px solid #f8eef3; }
+        }
+
+        /* ============================================================
+           Düzen iyileştirmesi (mevcut kimlik korunur)
+           Tek üst satır: şube + eylemler. Altında eşit üç özet kartı.
+           Uyarılar tek kalıp. Liste başlığında eylemler, altında filtreler.
+           ============================================================ */
+        #mainApp.max-w-\[1400px\] { max-width:1320px; }
+        .app-header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+        .app-brand { display:flex; align-items:center; gap:14px; min-width:0; }
+        .app-logo { width:52px; height:52px; flex-shrink:0; border-radius:16px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:20px; background:linear-gradient(135deg,#ec4899,#9333ea); box-shadow:0 8px 18px -6px rgba(219,39,119,.45); }
+        .app-title { margin:0; font-size:26px; line-height:1.2; font-weight:800; letter-spacing:-.02em; color:#1e293b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .app-meta { display:flex; align-items:center; gap:10px; margin-top:6px; flex-wrap:wrap; }
+        .app-sync { font-size:12px; font-weight:600; color:#94a3b8; white-space:nowrap; }
+        .app-sync #lastTime { color:#64748b; font-variant-numeric:tabular-nums; }
+        .app-actions { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+        .app-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 18px; border-radius:14px; border:1px solid #e2e8f0; background:#fff; color:#475569; font-size:14px; font-weight:700; box-shadow:0 1px 2px rgba(15,23,42,.05); transition:background-color .15s, color .15s, border-color .15s, transform .15s; }
+        .app-btn:hover { background:#fdf2f8; color:#db2777; border-color:#fbcfe8; }
+        .app-btn:active { transform:scale(.96); }
+        .app-btn.is-danger { color:#e11d48; border-color:#ffe4e6; }
+        .app-btn.is-danger:hover { background:#fff1f2; color:#be123c; border-color:#fecdd3; }
+
+        .kpi-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:20px; }
+        .kpi { min-width:0; display:flex; flex-direction:column; gap:10px; padding:18px 20px; background:rgba(255,255,255,.92); border:1px solid #fce7f3; border-radius:20px; box-shadow:0 6px 20px -12px rgba(219,39,119,.25); }
+        .kpi-head { display:flex; align-items:center; gap:10px; min-width:0; }
+        .kpi-icon { width:36px; height:36px; flex-shrink:0; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:15px; }
+        .kpi-label { font-size:13px; font-weight:700; color:#64748b; line-height:1.3; }
+        .kpi-value { font-size:28px; line-height:1.15; font-weight:800; letter-spacing:-.02em; color:#1e293b; font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .kpi-head .kpi-value { font-size:24px; }
+        .kpi-bar { height:8px; border-radius:99px; background:#f1f5f9; overflow:hidden; }
+        .kpi-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:auto; font-size:12.5px; font-weight:600; color:#94a3b8; line-height:1.4; }
+
+        .notice-stack { display:grid; gap:12px; margin-bottom:20px; }
+        .notice-stack .call-alert-layout { padding:16px 20px; }
+        #missingInfoNotification { border:1px solid #fde68a; border-left:5px solid #f59e0b; border-radius:20px; background:#fff; box-shadow:0 6px 20px rgba(180,83,9,.06); }
+        #missingInfoNotification .call-alert-number { background:#fffbeb; color:#b45309; gap:4px; }
+        #missingInfoNotification .call-alert-number i { font-size:22px; }
+        #missingInfoNotification .call-alert-copy h4 { color:#92400e; }
+        #missingInfoNotification .call-alert-copy h4 i { color:#d97706; }
+        #missingInfoNotification .call-alert-button { background:#d97706; border-color:#d97706; }
+        #missingInfoNotification .call-alert-button:hover { background:#b45309; }
+        #missingInfoMessage strong { color:#92400e; }
+
+        #mainApp .crm-toolbar { display:flex; flex-direction:column; gap:18px; padding:24px 32px 20px; border-bottom:1px solid #fce7f3; background:rgba(255,255,255,.6); }
+        .crm-head { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+        .crm-title { display:flex; align-items:center; gap:12px; min-width:0; }
+        .crm-title-icon { width:40px; height:40px; flex-shrink:0; border-radius:12px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#fce7f3,#f3e8ff); color:#db2777; font-size:16px; border:1px solid #fdf2f8; }
+        .crm-title h3 { margin:0; font-size:19px; font-weight:800; color:#1e293b; letter-spacing:-.01em; line-height:1.25; }
+        .crm-title p { margin:2px 0 0; font-size:13px; font-weight:500; color:#94a3b8; }
+        .crm-head-actions { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+        #mainApp .crm-head-actions .crm-export, #mainApp .crm-head-actions .crm-add { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 18px; border-radius:14px; font-size:14px; font-weight:700; white-space:nowrap; transition:background-color .15s, color .15s, border-color .15s, transform .15s; }
+        #mainApp .crm-head-actions .crm-export { order:1; border:1px solid #a7f3d0; background:#ecfdf5; color:#047857; }
+        #mainApp .crm-head-actions .crm-export:hover { background:#d1fae5; }
+        #mainApp .crm-head-actions .crm-add { order:2; border:1px solid #db2777; background:#db2777; color:#fff; box-shadow:0 6px 14px -6px rgba(219,39,119,.6); }
+        #mainApp .crm-head-actions .crm-add:hover { background:#be185d; border-color:#be185d; }
+        #mainApp .crm-head-actions button:active { transform:scale(.96); }
+        .crm-add-icon { display:none; }
+        #mainApp .crm-toolbar .crm-filters { display:grid; grid-template-columns:minmax(220px,2fr) minmax(150px,1fr) minmax(170px,1fr) auto; gap:10px; width:100%; }
+        #mainApp .crm-toolbar .crm-filters > * { min-width:0; width:100%; }
+        #mainApp .crm-toolbar .crm-filters .modern-input { min-height:46px; height:46px; padding-top:0; padding-bottom:0; border-radius:14px; font-size:14px; }
+        #mainApp .crm-toolbar .crm-filters #filterStatus { padding-left:16px; }
+        #mainApp .crm-toolbar .crm-reset { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:0 16px; border-radius:14px; border:1.5px solid #e5e7eb; background:#fff; color:#64748b; font-size:14px; font-weight:700; white-space:nowrap; transition:color .15s, border-color .15s, background-color .15s; }
+        #mainApp .crm-toolbar .crm-reset:hover { color:#db2777; border-color:#f9a8d4; background:#fdf2f8; }
+        #mainApp .status-chips-bar { padding:12px 32px; }
+        @media (min-width:1025px) { #mainApp .status-chips-bar { flex-wrap:nowrap; align-items:flex-start; } #mainApp .status-chips-bar .status-chips { flex:1 1 auto; min-width:0; flex-wrap:wrap; } #mainApp .status-chips-bar .list-tools { flex-shrink:0; } }
+
+        @media (max-width:1024px) {
+            .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+            .kpi-grid .panel-daily-target { grid-column:1/-1; }
+            .kpi { padding:14px 16px; border-radius:18px; gap:8px; }
+            .kpi-value { font-size:22px; }
+            .kpi-head .kpi-value { font-size:22px; }
+            .notice-stack { margin-bottom:14px; gap:10px; }
+            #mainApp .crm-toolbar { padding:16px; gap:14px; border:1px solid #fce7f3; border-radius:20px; margin-bottom:12px; background:#fff; }
+            #mainApp .crm-toolbar .crm-filters { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px; }
+            #mainApp .crm-toolbar .crm-filter-search { grid-column:1/3; grid-row:1; order:0; }
+            #mainApp .crm-toolbar .crm-reset { grid-column:3; grid-row:1; order:0; width:48px; padding:0; }
+            #mainApp .crm-toolbar .crm-reset span { display:none; }
+            #mainApp .crm-toolbar .crm-filter-month { grid-column:1; grid-row:2; order:0; }
+            #mainApp .crm-toolbar .crm-filter-status { grid-column:2/4; grid-row:2; order:0; }
+            #mainApp .crm-toolbar .crm-filters .modern-input { height:48px; min-height:48px; font-size:16px; }
+            #mainApp .crm-toolbar .crm-reset { min-height:48px; }
+            #mainApp .status-chips-bar { padding:12px 0; }
+        }
+        @media (max-width:640px) {
+            .app-header { margin-bottom:14px; gap:10px; }
+            .app-logo { width:42px; height:42px; border-radius:13px; font-size:17px; }
+            .app-title { font-size:19px; }
+            .app-meta { margin-top:4px; gap:8px; }
+            .app-btn { width:44px; padding:0; }
+            .app-btn span { display:none; }
+            .crm-title h3 { font-size:17px; }
+            .crm-title p { display:none; }
+            .crm-title-icon { width:36px; height:36px; }
+            #mainApp .crm-head-actions .crm-export, #mainApp .crm-head-actions .crm-add { min-height:44px; padding:0 14px; }
+            #mainApp .crm-head-actions .crm-export span { display:none; }
+        }
+        @media (max-width:380px) {
+            .app-sync { display:none; }
+            .crm-add-text { display:none; }
+            .crm-add-icon { display:inline; }
+            #mainApp .crm-head-actions .crm-add { width:44px; padding:0; }
+        }
+        @media (max-width:340px) { .kpi-grid { grid-template-columns:minmax(0,1fr); } }
     </style>
 </head>
-<body>
+<body class="bg-rose-50 selection:bg-pink-200 selection:text-pink-900 pb-[env(safe-area-inset-bottom)]">
 
-    <div id="toast" role="alert" aria-live="assertive" class="-translate-y-32 opacity-0">
-        <div class="toast-icon"><i class="fas fa-check" aria-hidden="true"></i></div>
-        <span id="toastMessage">İşlem başarılı</span>
+    <div id="toast" role="alert" aria-live="assertive" class="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4 z-[300] transition-all duration-500 transform -translate-y-32 opacity-0 border border-slate-700 w-[90%] max-w-sm pointer-events-none">
+        <div class="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 shrink-0">
+            <i class="fas fa-check-circle text-lg"></i>
+        </div>
+        <span id="toastMessage" class="font-bold text-sm tracking-wide flex-1">İşlem Başarılı</span>
     </div>
 
-    <!-- Şampiyon karşılaması -->
-    <div id="championOverlay" class="hidden" aria-hidden="true">
-        <i class="fas fa-trophy champ-icon" aria-hidden="true"></i>
-        <div class="champ-hello">Hoş geldin</div>
-        <div class="champ-title">Şampiyon!</div>
+    <!-- Şampiyon Animasyonu -->
+    <div id="championOverlay" class="fixed inset-0 z-[110] bg-black/90 flex flex-col items-center justify-center hidden transition-opacity duration-500 backdrop-blur-sm">
+        <div class="text-center animate-[bounce_2s_infinite] relative z-[105]">
+            <div class="text-7xl md:text-9xl mb-6 filter drop-shadow-[0_0_25px_rgba(251,191,36,0.6)]">🏆</div>
+            <h1 class="text-4xl md:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-pink-200 to-yellow-500 mb-4 tracking-tighter drop-shadow-sm">HOŞGELDİN</h1>
+            <h2 class="text-3xl md:text-6xl font-bold text-white tracking-widest uppercase bg-gradient-to-r from-pink-600/50 to-purple-600/50 px-10 py-4 rounded-3xl border border-white/20 backdrop-blur-md shadow-2xl">ŞAMPİYON!</h2>
+        </div>
     </div>
 
-    <!-- Giriş -->
-    <div id="loginScreen">
-        <div class="login-wrap">
-            <section class="login-card" aria-labelledby="loginTitle">
-                <div class="login-head">
-                    <div class="brand-mark" aria-hidden="true"><i class="fas fa-store"></i></div>
-                    <div>
-                        <h1 id="loginTitle">Hedef AVM</h1>
-                        <p>Online satış · personel paneli</p>
+    <!-- Giriş Ekranı -->
+    <div id="loginScreen" class="fixed inset-0 z-[60] bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-slate-900 via-purple-900 to-pink-900 overflow-y-auto flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-md space-y-6 relative z-10">
+            <div class="bg-white/10 backdrop-blur-xl border border-white/20 p-8 md:p-10 rounded-[32px] shadow-2xl ring-1 ring-white/10">
+                <div class="text-center mb-8 md:mb-10">
+                    <div class="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-pink-500 to-purple-600 rounded-3xl mx-auto flex items-center justify-center mb-6 shadow-xl shadow-pink-500/20 transform rotate-3 hover:rotate-0 transition-transform duration-300 border-4 border-white/10">
+                        <i class="fas fa-store text-white text-3xl md:text-4xl drop-shadow-md"></i>
                     </div>
+                    <h1 class="text-3xl md:text-4xl font-extrabold text-white mb-2 leading-tight tracking-tight">Hedef AVM</h1>
+                    <span class="text-pink-200 font-medium text-xs md:text-sm tracking-widest uppercase bg-white/10 px-4 py-1.5 rounded-full inline-block mt-2 border border-white/5">Satış Yönetimi</span>
                 </div>
-                <div class="login-body">
-                    <form id="loginForm" class="login-body" style="padding:0">
-                        <label class="field" for="loginBranch">Şube
-                            <select id="loginBranch" class="modern-input" required>
-                                <option value="">Şube yükleniyor...</option>
+                
+                <form id="loginForm" class="space-y-4 md:space-y-5">
+                    <div>
+                        <div class="relative group">
+                            <select id="loginBranch" class="w-full pl-5 pr-12 py-4 bg-white/95 backdrop-blur-sm rounded-2xl text-slate-800 font-bold text-base md:text-lg shadow-lg border-2 border-transparent focus:border-pink-400 focus:ring-0 appearance-none cursor-pointer transition-all h-[56px] md:h-[60px]" required>
+                                <option value="">Şube Yükleniyor...</option>
                             </select>
-                        </label>
-                        <label class="field" for="loginPassword">Şube şifresi
-                            <span class="password-wrap">
-                                <input type="password" id="loginPassword" autocomplete="current-password" class="modern-input" placeholder="Şifrenizi girin" required>
-                                <button type="button" id="passwordToggle" class="password-toggle" aria-label="Şifreyi göster" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button>
-                            </span>
-                        </label>
-                        <button type="submit" id="loginBtn" class="btn btn-primary">
-                            <span>Panele gir</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
-                        </button>
-                    </form>
-                    <div id="loginProgress" class="hidden" role="status" aria-live="polite"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i><div><p id="loginProgressText">Giriş yapılıyor...</p><p>Bağlantı kurulunca panel açılacak.</p></div></div>
-                    <p id="loginError" class="hidden"></p>
-                </div>
-            </section>
+                            <div class="absolute inset-y-0 right-0 flex items-center px-5 pointer-events-none text-pink-600"><i class="fas fa-chevron-down text-lg"></i></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="relative group">
+                            <input type="password" id="loginPassword" autocomplete="current-password" aria-label="Personel şifresi" class="w-full pl-5 pr-14 py-4 bg-white/95 backdrop-blur-sm rounded-2xl text-slate-800 font-bold text-base md:text-lg shadow-lg border-2 border-transparent focus:border-pink-400 focus:ring-0 appearance-none transition-all placeholder-slate-400 h-[56px] md:h-[60px]" placeholder="Personel Şifresi" required>
+                            <button type="button" id="passwordToggle" class="password-toggle" aria-label="Şifreyi göster" aria-pressed="false"><i class="fas fa-eye text-lg" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <button type="submit" id="loginBtn" class="w-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 text-white font-extrabold py-4 rounded-2xl transition-all shadow-lg shadow-pink-500/30 text-base md:text-lg flex items-center justify-center gap-3 group active:scale-95 border border-white/10 h-[56px] md:h-[60px] mt-4">
+                        <span>Sisteme Gir</span><i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                    </button>
+                </form>
+                <div id="loginProgress" class="hidden mt-5 rounded-2xl bg-white/10 border border-white/20 p-4 text-white text-center" role="status" aria-live="polite"><i class="fas fa-spinner fa-spin text-2xl mb-2" aria-hidden="true"></i><p id="loginProgressText">Giriş yapılıyor...</p><p class="text-xs text-white/70 mt-2">Lütfen bekleyin; bağlantı kurulunca panel açılacak.</p></div>
+                <p id="loginError" class="mt-6 p-4 bg-red-500/20 border border-red-500/50 rounded-2xl text-red-100 text-center text-sm font-medium hidden backdrop-blur-sm"></p>
+            </div>
 
-            <section id="loginLeaderboard" class="rank-card" aria-labelledby="rankTitle">
-                <div class="rank-head">
-                    <h2 id="rankTitle">Ayın ciro sıralaması</h2>
-                    <span>İlk 3 şube</span>
-                </div>
-                <div id="leaderboardList"><p class="rank-empty"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Sıralama hazırlanıyor...</p></div>
-            </section>
+            <div id="loginLeaderboard" class="bg-black/30 backdrop-blur-md border border-white/10 p-6 rounded-[32px] w-full shadow-2xl">
+                <h3 class="text-pink-200 text-xs font-bold uppercase tracking-widest mb-4 text-center border-b border-white/10 pb-3 flex items-center justify-center gap-2"><i class="fas fa-trophy text-yellow-400 text-base"></i> Ayın Ciro Şampiyonları</h3>
+                <div class="space-y-2" id="leaderboardList"><p class="text-center text-white/70 text-sm"><i class="fas fa-spinner fa-spin"></i> İlk 3 hazırlanıyor...</p></div>
+            </div>
         </div>
     </div>
 
-    <!-- Müşteri ekle -->
-    <div id="addModal" class="hidden dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="addSaleTitle">
-      <div class="dialog add-dialog">
-        <div class="dialog-head">
+
+    <div id="addModal" class="hidden fixed inset-0 z-[80] bg-slate-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="addSaleTitle">
+      <div class="add-dialog max-w-2xl mx-auto bg-white rounded-3xl p-6 md:p-8 my-8">
+        <div class="add-dialog-header">
           <div>
-            <h2 id="addSaleTitle">Müşteri ekle</h2>
-            <p>Yalnızca satış yapılan müşteriler eklenir. Müşteri no ve tutar isteğe bağlıdır.</p>
+            <h2 id="addSaleTitle">Müşteri Ekle</h2>
+            <p class="text-sm text-slate-500 mt-1">Yalnızca satış yapılan müşteriler eklenir. Müşteri no ve tutar isteğe bağlıdır.</p>
           </div>
-          <button type="button" class="btn btn-icon add-close" onclick="closeAddSale()" aria-label="Pencereyi kapat"><i class="fas fa-times" aria-hidden="true"></i></button>
+          <button type="button" class="add-close" onclick="closeAddSale()" aria-label="Pencereyi kapat"><i class="fas fa-times text-lg" aria-hidden="true"></i></button>
         </div>
-        <form id="addSaleForm" style="display:contents">
-        <div class="dialog-body">
-        <span id="addSaleDestination" class="add-destination"></span>
-        <fieldset id="saleFields">
-        <label class="field">Şube<input id="sale_branch" class="modern-input" readonly required></label>
-        <label class="field">Kayıt ayı<input id="sale_month" type="month" class="modern-input" required></label>
-        <label class="field">Satış tarihi<input id="sale_date" type="datetime-local" class="modern-input" required></label>
-        <label class="field">Ad soyad<input id="sale_name" class="modern-input" autocomplete="off" required></label>
-        <label class="field">Telefon<input id="sale_contact" type="tel" inputmode="tel" placeholder="05xx xxx xx xx" class="modern-input" autocomplete="off" required></label>
-        <label class="field"><span>Müşteri no <span class="optional">(isteğe bağlı)</span></span><input id="sale_customerNo" class="modern-input" autocomplete="off"></label>
-        <label class="field"><span>Satış tutarı (₺) <span class="optional">(isteğe bağlı)</span></span><input id="sale_amount" type="number" inputmode="decimal" min="0.01" step="0.01" class="modern-input"></label>
-        <label class="field">Kategori<select id="sale_category" class="modern-input" required></select></label>
-        <label class="field">Kaynak<select id="sale_media" class="modern-input" required></select></label>
-        <label class="field span-2">Ürün<input id="sale_product" class="modern-input" required></label>
-        <label class="field span-2">Görüşme notu<textarea id="sale_note" class="modern-input" required></textarea></label>
+        <p class="mt-4 mb-5"><span id="addSaleDestination" class="add-destination"></span></p>
+        <form id="addSaleForm"><fieldset id="saleFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label>Şube<input id="sale_branch" class="modern-input" readonly required></label>
+        <label>Kayıt Ayı<input id="sale_month" type="month" class="modern-input" required></label>
+        <label>Satış Tarihi<input id="sale_date" type="datetime-local" class="modern-input" required></label>
+        <label>Ad Soyad<input id="sale_name" class="modern-input" autocomplete="off" required></label>
+        <label>Telefon<input id="sale_contact" type="tel" inputmode="tel" placeholder="05xx xxx xx xx" class="modern-input" autocomplete="off" required></label>
+        <label><span>Müşteri No <span class="optional">(isteğe bağlı)</span></span><input id="sale_customerNo" class="modern-input" autocomplete="off"></label>
+        <label><span>Satış Tutarı (₺) <span class="optional">(isteğe bağlı)</span></span><input id="sale_amount" type="number" inputmode="decimal" min="0.01" step="0.01" class="modern-input"></label>
+        <label>Kategori<select id="sale_category" class="modern-input" required></select></label>
+        <label>Kaynak<select id="sale_media" class="modern-input" required></select></label>
+        <label class="md:col-span-2">Ürün<input id="sale_product" class="modern-input" required></label>
+        <label class="md:col-span-2">Görüşme Notu<textarea id="sale_note" class="modern-input" required></textarea></label>
         </fieldset>
-        <p id="saleMessage" role="status" aria-live="polite"></p>
-        </div>
-        <div class="dialog-foot add-dialog-footer">
-          <button type="button" class="btn add-cancel" onclick="closeAddSale()">Vazgeç</button>
-          <button id="saleSubmit" type="submit" class="btn btn-primary">Satışı kaydet</button>
+        <p id="saleMessage" role="status" aria-live="polite" class="text-sm mt-4 mb-3"></p>
+        <div class="add-dialog-footer">
+          <button type="button" class="add-cancel" onclick="closeAddSale()">Vazgeç</button>
+          <button id="saleSubmit" type="submit" class="text-white font-bold">Satışı Kaydet</button>
         </div></form>
       </div>
     </div>
 
-    <!-- Ana panel -->
-    <div id="mainApp" class="hidden">
-        <header class="appbar">
-            <div class="appbar-id">
-                <div class="brand-mark is-small" aria-hidden="true"><i class="fas fa-store"></i></div>
-                <div>
-                    <h1 id="headerTitle">PANEL</h1>
-                    <div class="appbar-meta">
-                        <span id="networkStatusBadge"><span class="dot" aria-hidden="true"></span> Çevrimiçi</span>
-                        <span id="championBadge" class="hidden"><i class="fas fa-crown" aria-hidden="true"></i> Ayın ciro 1.si</span>
+    <!-- MAIN APP -->
+    <div id="mainApp" class="hidden w-full max-w-[1400px] mx-auto p-3 sm:p-6 md:p-8 lg:p-10 pb-32">
+        <header class="app-header">
+            <div class="app-brand">
+                <div class="app-logo" aria-hidden="true"><i class="fas fa-store"></i></div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 id="headerTitle" class="app-title">PANEL</h1>
+                        <div id="championBadge" class="hidden items-center gap-1.5 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-yellow-900 px-3 py-1 rounded-full text-[11px] md:text-xs font-bold shadow-sm border border-white">
+                            <i class="fas fa-crown crown-icon text-sm"></i> <span class="hidden md:inline">Ayın ciro 1.si</span><span class="md:hidden">Lider</span>
+                        </div>
+                    </div>
+                    <div class="app-meta">
+                        <span id="networkStatusBadge" class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-2.5 py-1 md:px-3 rounded-full font-bold text-[10px] md:text-xs border border-emerald-100 shadow-sm transition-colors duration-300">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Çevrimiçi
+                        </span>
+                        <span class="app-sync">Son yenileme <span id="lastTime">--:--</span></span>
                     </div>
                 </div>
             </div>
-            <div class="appbar-actions">
-                <div class="sync-label" aria-hidden="true"><span>Son yenileme</span><span id="lastTime">--:--</span></div>
-                <button type="button" onclick="acknowledgeChanges(); refreshData(false, true)" class="btn" aria-label="Listeyi yenile"><i class="fas fa-rotate-right" aria-hidden="true"></i><span class="btn-text">Yenile</span></button>
-                <button type="button" onclick="logout()" class="btn btn-danger" aria-label="Çıkış yap"><i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i><span class="btn-text">Çıkış</span></button>
+            <div class="app-actions">
+                <button type="button" onclick="refreshData(false, true)" class="app-btn group" aria-label="Listeyi yenile">
+                    <i class="fas fa-sync-alt group-hover:rotate-180 transition-transform duration-500" aria-hidden="true"></i><span>Yenile</span>
+                </button>
+                <button type="button" onclick="logout()" class="app-btn is-danger" aria-label="Çıkış yap">
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i><span>Çıkış</span>
+                </button>
             </div>
         </header>
 
-        <section class="shelf" aria-label="Bugünün ve bu ayın özeti">
-            <div class="shelf-seg panel-daily-target">
-                <div class="shelf-top">
-                    <span class="tag-label">Bugünkü arama</span>
-                    <span class="fig" id="metricDailyCalls">0 / 60</span>
+        <section class="kpi-grid" aria-label="Günlük ve aylık özet">
+            <div class="kpi panel-daily-target">
+                <div class="kpi-head">
+                    <span class="kpi-icon bg-pink-100 text-pink-600" aria-hidden="true"><i class="fas fa-bullseye"></i></span>
+                    <span class="kpi-label">Bugünkü arama hedefi</span>
+                    <span class="kpi-value ml-auto" id="metricDailyCalls">0 / 60</span>
                 </div>
-                <div class="meter" role="presentation"><div id="metricDailyProgressBar" style="width:0%"></div></div>
-                <div class="meter-row">
+                <div class="kpi-bar"><div id="metricDailyProgressBar" class="bg-gradient-to-r from-pink-500 to-rose-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div></div>
+                <div class="kpi-foot">
                     <span id="metricDailyPct">%0 tamamlandı</span>
-                    <span id="metricDailyStatus">Hedefe 60 kaldı</span>
+                    <span id="metricDailyStatus" class="font-bold text-pink-600">Hedefe 60 kaldı</span>
                 </div>
             </div>
-            <div class="shelf-seg">
-                <span class="tag-label">Bu ay ciro</span>
-                <span class="fig" id="metricMonthRevenue">0 ₺</span>
-            </div>
-            <div class="shelf-seg">
-                <span class="tag-label">Satışa dönüşüm</span>
-                <div class="conv-row">
-                    <span class="fig" id="metricConversion">%0</span>
-                    <span id="metricConversionDetail">0 / 0 Müşteri</span>
+            <div class="kpi">
+                <div class="kpi-head">
+                    <span class="kpi-icon bg-purple-100 text-purple-600" aria-hidden="true"><i class="fas fa-wallet"></i></span>
+                    <span class="kpi-label">Bu ay ciro</span>
                 </div>
+                <div class="kpi-value" id="metricMonthRevenue">0 ₺</div>
+                <div class="kpi-foot"><span>Seçili ayın satış toplamı</span></div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-head">
+                    <span class="kpi-icon bg-emerald-100 text-emerald-600" aria-hidden="true"><i class="fas fa-chart-pie"></i></span>
+                    <span class="kpi-label">Satışa dönüşüm</span>
+                </div>
+                <div class="kpi-value" id="metricConversion">%0</div>
+                <div class="kpi-foot"><span id="metricConversionDetail">0 / 0 Müşteri</span></div>
             </div>
         </section>
 
-        <div class="notices">
+        <!-- BİLDİRİM ALANI -->
+        <div class="notice-stack">
             <div id="uncalledNotification" class="hidden">
-                <div class="notice">
-                    <div class="notice-sticker" aria-hidden="true"><strong id="uncalledCount" class="fig">0</strong><span>Aranmadı</span></div>
-                    <div>
-                        <h2 id="uncalledMessage" role="status" aria-live="polite" aria-atomic="true">Aranmayı bekleyen müşteriler</h2>
-                        <p><span class="scope">Seçili şube ve ay</span>Listeyi açıp aramalarınızı tamamlayabilirsiniz.</p>
+                <div class="call-alert-layout">
+                    <div class="call-alert-number" aria-hidden="true">
+                        <strong id="uncalledCount">0</strong><span>Aranmadı</span>
                     </div>
-                    <button type="button" onclick="filterUncalled()" class="btn btn-primary" aria-label="Aranmayan müşterileri listele"><i class="fas fa-phone" aria-hidden="true"></i> Aranmayanları göster</button>
+                    <div class="call-alert-copy">
+                        <h4><i class="fas fa-phone-slash" aria-hidden="true"></i><span id="uncalledMessage" role="status" aria-live="polite" aria-atomic="true">Aranmayı bekleyen müşteriler</span></h4>
+                        <p><span class="call-alert-scope">Seçili şube ve ay</span>Listeyi açıp aramalarınızı tamamlayabilirsiniz.</p>
+                    </div>
+                    <button type="button" onclick="filterUncalled()" class="call-alert-button" aria-label="Aranmayan müşterileri listele">
+                        <i class="fas fa-list-ul" aria-hidden="true"></i> Listele
+                    </button>
                 </div>
             </div>
 
+            <!-- EKSİK BİLGİ BİLDİRİMİ -->
             <div id="missingInfoNotification" class="hidden">
-                <div class="notice is-warn">
-                    <div class="notice-sticker is-warn" aria-hidden="true"><i class="fas fa-triangle-exclamation" style="font-size:24px"></i><span>Eksik</span></div>
-                    <div>
-                        <h2>Eksik bilgili satışlar var</h2>
+                <div class="call-alert-layout">
+                    <div class="call-alert-number" aria-hidden="true">
+                        <i class="fas fa-exclamation-triangle"></i><span>Eksik</span>
+                    </div>
+                    <div class="call-alert-copy">
+                        <h4><i class="fas fa-clipboard-list" aria-hidden="true"></i><span>Eksik bilgili satışlar var</span></h4>
                         <p id="missingInfoMessage">...</p>
                     </div>
-                    <button type="button" onclick="filterMissingInfo()" class="btn"><i class="fas fa-list-check" aria-hidden="true"></i> Eksikleri göster</button>
+                    <button type="button" onclick="filterMissingInfo()" class="call-alert-button">
+                        <i class="fas fa-list-ul" aria-hidden="true"></i> Eksikleri listele
+                    </button>
                 </div>
             </div>
         </div>
 
-        <section id="customerList" class="ledger crm-list" aria-labelledby="ledgerTitle">
-            <div class="ledger-top">
-                <div class="ledger-head">
-                    <h2 id="ledgerTitle">Müşteri listesi</h2>
-                    <div class="ledger-head-actions">
-                        <button type="button" onclick="exportToExcel()" class="btn btn-ok crm-export" title="Excel'e aktar"><i class="fas fa-file-excel" aria-hidden="true"></i><span class="btn-text">Excel</span></button>
-                        <button type="button" onclick="openAddSale()" class="btn btn-primary crm-add" aria-label="Müşteri ekle"><i class="fas fa-plus only-sm" aria-hidden="true"></i><span class="btn-text">+ Müşteri Ekle</span></button>
+        <div id="customerList" class="crm-list glass-card flex flex-col overflow-hidden min-h-[500px]">
+            <div class="crm-toolbar">
+                <div class="crm-head">
+                    <div class="crm-title">
+                        <span class="crm-title-icon" aria-hidden="true"><i class="fas fa-users"></i></span>
+                        <div>
+                            <h3>Müşteri Listesi</h3>
+                            <p>Güncel aramalar</p>
+                        </div>
+                    </div>
+                    <div class="crm-head-actions">
+                        <button type="button" onclick="exportToExcel()" class="crm-export" title="Excel İndir" aria-label="Excel indir">
+                            <i class="fas fa-file-excel" aria-hidden="true"></i><span>Excel</span>
+                        </button>
+                        <button type="button" onclick="openAddSale()" class="crm-add" aria-label="Müşteri ekle"><span class="crm-add-text">+ Müşteri Ekle</span><i class="fas fa-plus crm-add-icon" aria-hidden="true"></i></button>
                     </div>
                 </div>
 
                 <div class="crm-filters">
-                    <div class="crm-filter-search field-icon">
-                        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-                        <input type="search" id="searchInput" oninput="handleSearch()" placeholder="İsim veya telefon ara" aria-label="İsim veya telefon ara" class="modern-input">
+                    <div class="crm-filter-search relative">
+                        <input type="text" id="searchInput" oninput="handleSearch()" placeholder="İsim veya telefon ara" aria-label="İsim veya telefon ara" class="modern-input pl-11 pr-4">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-pink-400" aria-hidden="true"></i>
                     </div>
-                    <input type="month" id="monthFilter" onchange="refreshData(false, true)" aria-label="Ay" class="modern-input crm-filter-month">
-                    <select id="filterStatus" onchange="currentPage = 1; activeFilterMode = 'default'; renderTable()" aria-label="Durum" class="modern-input crm-filter-status">
-                        <option value="">Tüm durumlar</option>
-                        <option value="aranmadı">Aranmadı</option>
-                        <option value="arandı">Arandı</option>
-                        <option disabled>──────────</option>
-                        <option value="satışa döndü">Satışa döndü</option>
-                        <option value="gelecek">Mağazaya gelecek</option>
-                        <option value="tekrar">Tekrar aranacak</option>
-                        <option value="olumsuz">Olumsuz</option>
-                    </select>
-                    <button type="button" onclick="resetFilters()" class="btn crm-reset" title="Filtreleri sıfırla"><i class="fas fa-rotate-left" aria-hidden="true"></i> <span>Sıfırla</span></button>
-                </div>
-
-                <div class="status-chips-bar">
-                    <div id="statusChips" class="status-chips" role="toolbar" aria-label="Duruma göre hızlı filtre"></div>
-                    <div class="list-tools">
-                        <label for="sortOrder">Sırala</label>
-                        <select id="sortOrder" class="select" aria-label="Listeyi sırala" onchange="currentPage = 1; savePreference('sortOrder', this.value); renderTable()">
-                            <option value="default">Varsayılan</option>
-                            <option value="newest">En yeni yönlendirme</option>
-                            <option value="oldest">En eski yönlendirme</option>
-                            <option value="uncalledFirst">Önce aranmayanlar</option>
-                            <option value="callbackFirst">Önce tekrar aranacaklar</option>
-                            <option value="lastUpdated">Son işlem yapılan</option>
-                            <option value="name">Ada göre (A–Z)</option>
-                        </select>
-                        <select id="pageSize" class="select" aria-label="Sayfa başına kayıt" onchange="rowsPerPage = Number(this.value) || 10; currentPage = 1; savePreference('pageSize', this.value); renderTable()">
-                            <option value="10">10 / sayfa</option>
-                            <option value="25">25 / sayfa</option>
-                            <option value="50">50 / sayfa</option>
-                        </select>
+                    <div class="crm-filter-month relative">
+                        <input type="month" id="monthFilter" onchange="refreshData(false, true)" aria-label="Ay" class="modern-input text-sm">
                     </div>
+                    <div class="crm-filter-status relative">
+                        <select id="filterStatus" onchange="currentPage = 1; activeFilterMode = 'default'; renderTable()" aria-label="Durum" class="modern-input pl-4 pr-10 cursor-pointer text-sm">
+                            <option value="">Tüm Durumlar</option>
+                            <option value="aranmadı">Aranmadı</option>
+                            <option value="arandı">Arandı</option>
+                            <option disabled>──────────</option>
+                            <option value="satışa döndü">Satışa Döndü</option>
+                            <option value="gelecek">Mağazaya Gelecek</option>
+                            <option value="tekrar">Tekrar Aranacak</option>
+                            <option value="olumsuz">Olumsuz</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-pink-500"><i class="fas fa-chevron-down text-xs" aria-hidden="true"></i></div>
+                    </div>
+                    <button type="button" onclick="resetFilters()" class="crm-reset group" title="Filtreleri sıfırla" aria-label="Filtreleri sıfırla">
+                        <i class="fas fa-undo group-hover:rotate-180 transition-transform duration-500" aria-hidden="true"></i><span>Sıfırla</span>
+                    </button>
                 </div>
             </div>
 
-            <div class="crm-records">
-                <table class="custom-table">
+            <div class="status-chips-bar">
+                <div id="statusChips" class="status-chips" role="toolbar" aria-label="Duruma göre hızlı filtre"></div>
+                <div class="list-tools">
+                    <label for="sortOrder">Sırala</label>
+                    <select id="sortOrder" aria-label="Listeyi sırala" onchange="currentPage = 1; savePreference('sortOrder', this.value); renderTable()">
+                        <option value="default">Varsayılan</option>
+                        <option value="newest">En yeni yönlendirme</option>
+                        <option value="oldest">En eski yönlendirme</option>
+                        <option value="uncalledFirst">Önce aranmayanlar</option>
+                        <option value="callbackFirst">Önce tekrar aranacaklar</option>
+                        <option value="lastUpdated">Son işlem yapılan</option>
+                        <option value="name">Ada göre (A–Z)</option>
+                    </select>
+                    <select id="pageSize" aria-label="Sayfa başına kayıt" onchange="rowsPerPage = Number(this.value) || 10; currentPage = 1; savePreference('pageSize', this.value); renderTable()">
+                        <option value="10">10 / sayfa</option>
+                        <option value="25">25 / sayfa</option>
+                        <option value="50">50 / sayfa</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="crm-records flex-1 p-0 overflow-x-auto bg-[#fafafa] lg:bg-white/40 pb-4">
+                <table class="custom-table w-full">
                     <thead>
                         <tr>
-                            <th scope="col">Müşteri</th>
-                            <th scope="col">İletişim</th>
-                            <th scope="col">Ürün</th>
-                            <th scope="col">Durum</th>
-                            <th scope="col">Satış</th>
-                            <th scope="col"><span class="sr-only">İşlem</span></th>
+                            <th class="pl-8 text-left">Müşteri Bilgisi</th>
+                            <th class="text-left">İletişim</th>
+                            <th class="text-left">Ürün & Kategori</th>
+                            <th class="text-left">Durum & Sonuç</th>
+                            <th class="text-left">Satış Tutarı</th>
+                            <th class="text-right pr-8">İşlemler</th>
                         </tr>
                     </thead>
                     <tbody id="crmTableBody">
-                        <tr class="empty-row"><td colspan="6"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Veriler yükleniyor...</td></tr>
+                        <tr><td colspan="6" class="text-center py-20 text-slate-400 font-medium"><i class="fas fa-spinner fa-spin text-2xl mb-2 text-pink-400"></i><br>Veriler Yükleniyor...</td></tr>
                     </tbody>
                 </table>
             </div>
 
-            <div class="crm-pagination">
-                <span id="recordCountInfo">0 kayıt bulundu</span>
-                <div class="pager">
-                    <button type="button" onclick="changePage(-1)" id="btnPrev" class="btn" disabled><i class="fas fa-chevron-left" aria-hidden="true"></i> Önceki</button>
-                    <span id="pageInfo" class="fig">1 / 1</span>
-                    <button type="button" onclick="changePage(1)" id="btnNext" class="btn" disabled>Sonraki <i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            <div class="crm-pagination p-4 md:p-6 border-t border-pink-100 bg-white flex flex-col sm:flex-row justify-between items-center gap-4">
+                <span class="text-xs font-bold text-slate-500 bg-slate-50 px-4 py-2 rounded-xl border border-slate-200 shadow-sm order-2 sm:order-1" id="recordCountInfo">0 kayıt bulundu</span>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-center order-1 sm:order-2">
+                    <button onclick="changePage(-1)" id="btnPrev" class="px-5 py-3 bg-white border border-slate-200 rounded-xl text-slate-600 hover:bg-pink-50 hover:text-pink-600 hover:border-pink-200 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-bold shadow-sm" disabled><i class="fas fa-chevron-left text-[10px]"></i> Önceki</button>
+                    <span id="pageInfo" class="text-sm font-bold bg-white border border-slate-200 px-5 py-3 rounded-xl text-slate-700 min-w-[90px] text-center shadow-sm">1 / 1</span>
+                    <button onclick="changePage(1)" id="btnNext" class="px-5 py-3 bg-white border border-slate-200 rounded-xl text-slate-600 hover:bg-pink-50 hover:text-pink-600 hover:border-pink-200 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-bold shadow-sm" disabled>Sonraki <i class="fas fa-chevron-right text-[10px]"></i></button>
                 </div>
             </div>
-        </section>
+        </div>
     </div>
 
-    <!-- Kayıt düzenle -->
-    <div id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" class="hidden dialog-backdrop modal-overlay">
-        <div class="dialog edit-dialog modal-content-wrapper translate-y-full">
-            <div class="dialog-head edit-dialog-header">
+    <!-- MEVCUT DÜZENLEME MODALI (BEYAZ TEMA) -->
+    <div id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" class="fixed inset-0 modal-overlay z-[70] hidden overflow-hidden flex justify-center p-0 md:p-4 bg-black/40 backdrop-blur-sm transition-all duration-300">
+        <div class="edit-dialog modal-content-wrapper bg-white w-full max-w-3xl shadow-2xl relative flex flex-col transition-all transform duration-300 translate-y-full md:rounded-[28px]">
+            
+            <div class="edit-dialog-header px-5 md:px-8 py-5 md:py-6 border-b border-pink-100 flex justify-between items-center z-20 bg-white">
                 <div>
-                    <h3 id="editModalTitle" tabindex="-1" class="edit-dialog-title">Kaydı düzenle</h3>
-                    <p class="edit-dialog-subtitle">Müşteri geçmişini inceleyin, görüşme sonucunu kaydedin.</p>
+                    <h3 id="editModalTitle" tabindex="-1" class="edit-dialog-title font-extrabold text-slate-800">Kayıt Düzenle</h3>
+                    <p class="edit-dialog-subtitle font-medium">Müşteri geçmişini inceleyin, kaydı güncelleyin.</p>
                 </div>
-                <button type="button" onclick="closeEditModal()" aria-label="Pencereyi kapat" class="btn btn-icon edit-dialog-close"><i class="fas fa-times" aria-hidden="true"></i></button>
+                <button type="button" onclick="closeEditModal()" aria-label="Pencereyi Kapat" class="edit-dialog-close w-10 h-10 rounded-full bg-slate-100 text-slate-500 hover:bg-red-50 hover:text-red-500 transition flex items-center justify-center border border-slate-200 shadow-sm active:scale-90">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
             </div>
-
-            <div id="editModalScroll" class="dialog-body">
+            
+            <div id="editModalScroll" class="flex-1 overflow-y-auto p-5 md:p-8 bg-[#fff5f7] pb-24 md:pb-8">
                 <form id="editForm" class="edit-form">
                     <input type="hidden" id="m_rowIndex"><input type="hidden" id="m_sheetName">
 
                     <section id="customerHistory" aria-label="Müşteri geçmişi" class="hidden customer-history"></section>
 
-                    <div class="edit-meta edit-branch-summary">
+                    <div class="edit-branch-summary bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl border border-pink-100 shadow-sm grid grid-cols-2 gap-4 md:gap-6 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-pink-100 to-transparent opacity-50 rounded-bl-full pointer-events-none"></div>
                         <div>
-                            <label for="m_branch" class="tag-label">Şube</label>
-                            <input type="text" id="m_branch" readonly>
+                            <label for="m_branch" class="text-[10px] md:text-xs uppercase font-bold text-pink-400 block mb-1 tracking-wider">Şube</label>
+                            <input type="text" id="m_branch" class="w-full bg-transparent font-bold text-slate-700 text-sm focus:outline-none" readonly>
                         </div>
                         <div>
-                            <label for="m_date" class="tag-label">Yönlendirme tarihi</label>
-                            <input type="text" id="m_date" readonly>
+                            <label for="m_date" class="text-[10px] md:text-xs uppercase font-bold text-pink-400 block mb-1 tracking-wider">Tarih</label>
+                            <input type="text" id="m_date" class="w-full bg-transparent font-bold text-slate-700 text-sm focus:outline-none" readonly>
                         </div>
                     </div>
 
-                    <div class="form-block">
-                        <h4>Müşteri bilgileri</h4>
-                        <div class="form-grid">
-                            <div class="field">
-                                <label for="m_customerNo">Müşteri no <span id="customerNoRequiredBadge" class="req-badge hidden">* satışta zorunlu</span></label>
-                                <input type="text" id="m_customerNo" class="modern-input" placeholder="İsteğe bağlı">
+                    <div>
+                        <h4 class="text-[11px] md:text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 md:mb-4 pl-1 flex items-center gap-2">
+                            <i class="fas fa-user-circle text-pink-300 text-sm"></i> Müşteri Bilgileri
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+                            <div>
+                                <label for="m_customerNo" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">
+                                    Müşteri No <span id="customerNoRequiredBadge" class="text-rose-500 font-extrabold text-[11px] hidden">* (Satışta Zorunlu)</span>
+                                </label>
+                                <input type="text" id="m_customerNo" class="modern-input" placeholder="Opsiyonel">
                             </div>
-                            <div class="field">
-                                <label for="m_name">Ad soyad</label>
+                            <div>
+                                <label for="m_name" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">Ad Soyad</label>
                                 <input type="text" id="m_name" class="modern-input">
                             </div>
-                            <div class="field">
-                                <div class="label-row">
-                                    <label for="m_contact">Telefon</label>
-                                    <a id="m_whatsappBtn" href="#" target="_blank" rel="noopener"><i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="m_contact" class="text-xs md:text-sm font-bold text-slate-600 block">Telefon</label>
+                                    <a id="m_whatsappBtn" href="#" target="_blank" class="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition"><i class="fab fa-whatsapp text-sm"></i> WhatsApp</a>
                                 </div>
-                                <input type="text" id="m_contact" class="modern-input" inputmode="tel">
+                                <input type="text" id="m_contact" class="modern-input">
                             </div>
-                            <div class="field">
-                                <label for="m_category">Kategori</label>
+                            <div>
+                                <label for="m_category" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">Kategori</label>
                                 <select id="m_category" class="modern-input">
                                     <option value="">Seçiniz...</option>
                                     <option value="LİMİT ÖĞREN">LİMİT ÖĞREN</option>
@@ -852,66 +911,77 @@
                                     <option value="GENEL ÜRÜN BİLGİSİ">GENEL ÜRÜN BİLGİSİ</option>
                                 </select>
                             </div>
-                            <div class="field span-2">
-                                <label for="m_product">Ürün</label>
+                            <div class="md:col-span-2">
+                                <label for="m_product" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">Ürün</label>
                                 <input type="text" id="m_product" class="modern-input">
                             </div>
                         </div>
                     </div>
 
-                    <div class="form-block">
-                        <h4>Arama sonucu</h4>
-                        <div class="steps">
-                            <div class="step-box" id="step1box">
-                                <label for="m_status" class="field">1. Aranma durumu
-                                <select id="m_status" class="modern-input">
+                    <div class="border-t-2 border-dashed border-pink-200"></div>
+
+                    <div>
+                        <h4 class="text-[11px] md:text-xs font-bold text-pink-600 uppercase tracking-wider mb-3 md:mb-4 pl-1 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-pink-100 flex items-center justify-center text-pink-600 text-xs"><i class="fas fa-phone-alt"></i></span> 
+                            Arama Sonucu
+                        </h4>
+                        <div class="space-y-4 md:space-y-5">
+                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-pink-100 shadow-sm transition-all hover:border-pink-300 hover:shadow-md group" id="step1box">
+                                <label for="m_status" class="text-xs md:text-sm font-bold text-slate-700 mb-2 md:mb-3 block group-hover:text-pink-600 transition-colors">1. Aranma Durumu</label>
+                                <select id="m_status" class="modern-input font-bold text-slate-700">
                                     <option value="" selected>Seçiniz...</option>
-                                    <option value="aranmadı">Aranmadı</option>
-                                    <option value="arandı">Arandı</option>
-                                </select></label>
+                                    <option value="aranmadı">🔴 Aranmadı</option>
+                                    <option value="arandı">🟢 Arandı</option>
+                                </select>
                             </div>
-                            <div class="step-box" id="step2box">
-                                <label for="m_result" class="field">2. Görüşme sonucu
+                            
+                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm transition-all" id="step2box">
+                                <label for="m_result" class="text-xs md:text-sm font-bold text-slate-700 mb-2 md:mb-3 block">2. Görüşme Sonucu</label>
                                 <select id="m_result" class="modern-input" disabled>
                                     <option value="" selected>Seçiniz...</option>
                                     <option value="Müşteri Mağazaya Gelecek">Müşteri Mağazaya Gelecek</option>
                                     <option value="Bilgi verildi, olumsuz">Bilgi verildi, olumsuz</option>
                                     <option value="Satışa Döndü">Satışa Döndü</option>
                                     <option value="Tekrar Aranacak">Tekrar Aranacak</option>
-                                </select></label>
+                                </select>
                             </div>
-                            <div class="step-box" id="step3box">
-                                <label for="m_note" class="field"><span>3. Personel notu <span id="noteRequiredBadge" class="req-badge hidden">(zorunlu)</span></span>
-                                <textarea id="m_note" class="modern-input" placeholder="Görüşmeden kısa not..." oninput="autoResize(this)" disabled></textarea></label>
-                                <div class="quick-notes">
-                                    <span>Hızlı not</span>
-                                    <button type="button" class="quick-note" onclick="appendQuickNote('Meşgule Attı')">+ Meşgule attı</button>
-                                    <button type="button" class="quick-note" onclick="appendQuickNote('Cevap Vermedi')">+ Cevap vermedi</button>
-                                    <button type="button" class="quick-note" onclick="appendQuickNote('Fiyat Yüksek Buldu')">+ Fiyat yüksek buldu</button>
-                                    <button type="button" class="quick-note" onclick="appendQuickNote('Eşiyle Danışacak')">+ Eşiyle danışacak</button>
-                                    <button type="button" class="quick-note" onclick="appendQuickNote('Limit Yetersiz')">+ Limit yetersiz</button>
-                                    <button type="button" class="quick-note" onclick="appendQuickNote('Maaş Günü Arayın')">+ Maaş günü arayın</button>
+                            
+                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm transition-all" id="step3box">
+                                <label for="m_note" class="text-xs md:text-sm font-bold text-slate-700 mb-2 md:mb-3 block">3. Personel Notu <span id="noteRequiredBadge" class="text-rose-500 hidden">(Zorunlu)</span></label>
+                                <textarea id="m_note" class="modern-input resize-none overflow-hidden min-h-[80px]" placeholder="Detay ekle..." oninput="autoResize(this)" disabled></textarea>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-3 pt-2 border-t border-slate-100">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase w-full mb-0.5"><i class="fas fa-bolt text-amber-500 mr-1"></i> Hızlı Not Şablonları:</span>
+                                    <button type="button" onclick="appendQuickNote('Meşgule Attı')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Meşgule Attı</button>
+                                    <button type="button" onclick="appendQuickNote('Cevap Vermedi')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Cevap Vermedi</button>
+                                    <button type="button" onclick="appendQuickNote('Fiyat Yüksek Buldu')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Fiyat Yüksek Buldu</button>
+                                    <button type="button" onclick="appendQuickNote('Eşiyle Danışacak')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Eşiyle Danışacak</button>
+                                    <button type="button" onclick="appendQuickNote('Limit Yetersiz')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Limit Yetersiz</button>
+                                    <button type="button" onclick="appendQuickNote('Maaş Günü Arayın')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Maaş Günü Arayın</button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="form-block" id="step4box">
-                        <h4><i class="fas fa-cash-register" aria-hidden="true"></i> Satış onayı</h4>
-                        <div class="form-grid">
-                            <div class="field">
-                                <label for="m_isOrder">Sipariş durumu</label>
-                                <select id="m_isOrder" class="modern-input" onchange="toggleAmount()" disabled>
+                    <div class="bg-gradient-to-br from-emerald-50 to-[#ebfef5] p-5 md:p-6 rounded-2xl md:rounded-3xl border border-emerald-100 shadow-sm transition-all relative overflow-hidden" id="step4box">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-100 rounded-bl-full opacity-40 pointer-events-none"></div>
+                        <h4 class="text-xs md:text-sm font-bold text-emerald-800 mb-3 md:mb-4 flex items-center gap-2 relative z-10">
+                            <span class="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm"><i class="fas fa-cash-register"></i></span>
+                            Satış Onayı
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 relative z-10">
+                            <div>
+                                <label for="m_isOrder" class="text-[10px] md:text-xs font-bold text-emerald-700/70 mb-1.5 block uppercase tracking-wide">Sipariş Durumu</label>
+                                <select id="m_isOrder" class="modern-input border-emerald-300 focus:ring-emerald-400 focus:border-emerald-400 font-bold" onchange="toggleAmount()" disabled>
                                     <option value="" selected>Seçiniz...</option>
                                     <option value="Hayır">Hayır</option>
-                                    <option value="Evet">Evet, satış yapıldı</option>
+                                    <option value="Evet">Evet, Satış Yapıldı</option>
                                 </select>
                             </div>
-                            <div class="field">
-                                <label for="m_amount">Toplam tutar <span id="amountRequiredBadge" class="req-badge hidden">* zorunlu</span></label>
-                                <div class="money-input">
-                                    <span aria-hidden="true">₺</span>
-                                    <input type="number" id="m_amount" min="0.01" step="0.01" inputmode="decimal" class="modern-input" placeholder="0" disabled>
+                            <div>
+                                <label for="m_amount" class="text-[10px] md:text-xs font-bold text-emerald-700/70 mb-1.5 block uppercase tracking-wide">Toplam Tutar <span id="amountRequiredBadge" class="text-rose-500 hidden">* Zorunlu</span></label>
+                                <div class="relative">
+                                    <input type="number" id="m_amount" min="0.01" step="0.01" class="modern-input border-emerald-300 pl-10 focus:ring-emerald-400 focus:border-emerald-400 font-black text-emerald-800 text-lg" placeholder="0" disabled>
+                                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500 font-bold text-lg">₺</span>
                                 </div>
                             </div>
                         </div>
@@ -919,48 +989,67 @@
                 </form>
             </div>
 
-            <div class="dialog-foot edit-dialog-footer">
-                <button type="button" onclick="closeEditModal()" class="btn edit-dialog-cancel">Vazgeç</button>
-                <button type="submit" form="editForm" id="updateBtn" class="btn btn-primary"><i class="fas fa-check" aria-hidden="true"></i> Kaydet</button>
+            <div class="edit-dialog-footer border-t border-pink-100 bg-white z-20 shadow-[0_-10px_20px_rgba(0,0,0,0.05)]">
+                <button type="button" onclick="closeEditModal()" class="edit-dialog-cancel rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-100 bg-slate-50 transition border border-transparent hover:border-slate-200 active:scale-95">Vazgeç</button>
+                <button type="submit" form="editForm" id="updateBtn" class="w-full md:w-auto px-10 py-4 md:py-3.5 rounded-xl text-sm font-bold bg-gradient-to-r from-pink-600 to-purple-600 text-white hover:from-pink-500 hover:to-purple-500 shadow-lg shadow-pink-500/30 transition active:scale-95 flex justify-center items-center gap-2 order-1 md:order-2">
+                    <i class="fas fa-save"></i> Kaydet
+                </button>
             </div>
         </div>
     </div>
 
-    <!-- Yeni sürüm bandı -->
+    <!-- YENİ SÜRÜM BANDI -->
     <div id="updateBanner" role="status" aria-live="polite" hidden>
-        <div class="update-icon" aria-hidden="true"><i class="fas fa-arrow-up"></i></div>
+        <div class="update-icon" aria-hidden="true"><i class="fas fa-rocket"></i></div>
         <p><strong>Panelin yeni sürümü yayınlandı.</strong><span>Kaydedilmemiş işiniz yoksa yeni sürümü açın.</span></p>
         <a id="updateBannerLink" href="#" target="_top" rel="noopener" onclick="return openNewVersion(event)">Yeni sürümü aç</a>
         <button type="button" onclick="dismissUpdateBanner()" aria-label="Bildirimi kapat">Sonra</button>
     </div>
 
-    <!-- Mükerrer satış uyarısı -->
-    <div id="duplicateWarningModal" role="dialog" aria-modal="true" aria-label="Mükerrer satış kontrolü" class="hidden dialog-backdrop">
-        <div class="dialog">
-            <div class="dup-head">
-                <div class="notice-sticker is-warn" aria-hidden="true"><i class="fas fa-triangle-exclamation"></i></div>
+    <!-- MÜKERRER SATIŞ UYARI MODALI -->
+    <div id="duplicateWarningModal" role="dialog" aria-modal="true" aria-label="Mükerrer satış kontrolü" class="fixed inset-0 z-[90] hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-amber-200 overflow-hidden transform transition-all p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-2xl shadow-inner border border-amber-200">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
                 <div>
-                    <h3>Mükerrer satış olabilir</h3>
-                    <p>Aynı ay · aynı müşteri · aynı tutar</p>
+                    <h3 class="font-extrabold text-slate-800 text-lg sm:text-xl">Mükerrer Satış Uyarısı</h3>
+                    <p class="text-xs text-amber-600 font-bold uppercase tracking-wider mt-0.5">Aynı ay · Aynı müşteri · Aynı tutar</p>
                 </div>
             </div>
-            <div class="dup-body">
-                <div class="dup-box">
-                    <p id="duplicateWarningText">Bu müşterinin aynı ayda aynı tutarda satışı var. Bu yeni bir satış mı, yoksa aynı satış tekrar mı işleniyor?</p>
-                    <p id="duplicateWarningCustomer"></p>
-                    <div class="dup-facts" id="duplicateWarningDetails">
-                        <div><span>Mevcut satış tutarı</span><span id="duplicateWarningAmount" class="fig">0 ₺</span></div>
-                        <div id="duplicateWarningDateRow"><span>Kayıt tarihi</span><span id="duplicateWarningDate">-</span></div>
+
+            <div class="bg-amber-50/90 rounded-2xl p-4 border border-amber-200/80 mb-6">
+                <p class="text-sm font-bold text-slate-800 leading-relaxed" id="duplicateWarningText">
+                    Bu müşterinin aynı ayda aynı tutarda satışı var. Bu yeni bir satış mı, yoksa aynı satış tekrar mı işleniyor?
+                </p>
+                <p id="duplicateWarningCustomer" class="text-xs text-slate-600 font-semibold mt-2 break-words"></p>
+                <div class="mt-3 pt-3 border-t border-amber-200/70 text-xs font-semibold text-slate-600 space-y-1" id="duplicateWarningDetails">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">Mevcut Satış Tutarı:</span>
+                        <span id="duplicateWarningAmount" class="text-base font-extrabold text-emerald-600">0 ₺</span>
                     </div>
-                    <div class="dup-help">
-                        <strong>Aynı satışsa</strong> “Aynı satış, vazgeç” seçin; yeni satış kaydedilmez, forma dönersiniz.<br>
-                        <strong>Ayrı bir satış yapıldıysa</strong> “Yeni satış, devam et” ile kaydı onaylayın.
+                    <div class="flex justify-between items-center" id="duplicateWarningDateRow">
+                        <span class="text-slate-500">Kayıt Tarihi:</span>
+                        <span id="duplicateWarningDate" class="font-bold text-slate-700">-</span>
                     </div>
                 </div>
+                <div class="mt-3 pt-2.5 border-t border-amber-200/70 text-[11px] text-slate-600 leading-relaxed bg-white/60 p-2.5 rounded-xl">
+                    📌 <strong>Ne Yapmalısınız?</strong><br>
+                    • <strong>Aynı satışsa:</strong> “Aynı satış, vazgeç” seçin. Yeni satış kaydedilmez, forma dönersiniz.<br>
+                    • <strong>Ayrı bir satış yapıldıysa:</strong> “Yeni satış, devam et” seçerek kaydı onaylayın.
+                </div>
             </div>
-            <div class="dup-actions">
-                <button type="button" onclick="closeDuplicateWarning(false)" class="btn"><span>Aynı satış, vazgeç</span><small>Forma dön</small></button>
-                <button type="button" onclick="closeDuplicateWarning(true)" class="btn btn-warn"><span>Yeni satış, devam et</span><small>Ayrı satışı onayla</small></button>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="closeDuplicateWarning(false)" class="w-full py-3 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold rounded-2xl transition active:scale-95 border border-slate-200 text-center flex flex-col items-center justify-center gap-0.5">
+                    <span class="text-sm">Aynı satış, vazgeç</span>
+                    <span class="text-[10px] text-slate-500 font-medium">Forma dön</span>
+                </button>
+                <button type="button" onclick="closeDuplicateWarning(true)" class="w-full py-3 px-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold rounded-2xl shadow-lg shadow-amber-500/25 transition active:scale-95 text-center flex flex-col items-center justify-center gap-0.5">
+                    <span class="text-sm">Yeni satış, devam et</span>
+                    <span class="text-[10px] text-amber-100 font-medium">Ayrı satışı onayla</span>
+                </button>
             </div>
         </div>
     </div>
@@ -1529,8 +1618,8 @@
             showToast('İnternet bağlantınız koptu. Çevrimdışı moddasınız.', 'error');
             const badge = document.getElementById('networkStatusBadge');
             if(badge) {
-                badge.className = 'is-offline';
-                badge.innerHTML = '<span class="dot" aria-hidden="true"></span> Çevrimdışı';
+                badge.className = "flex items-center gap-1.5 bg-rose-50 text-rose-700 px-2.5 py-1 md:px-3 rounded-full font-bold text-[10px] md:text-xs border border-rose-100 shadow-sm transition-colors duration-300";
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> Çevrimdışı';
             }
         });
 
@@ -1538,8 +1627,8 @@
             showToast('İnternet bağlantısı sağlandı. Yeniden çevrimiçisiniz.', 'success');
             const badge = document.getElementById('networkStatusBadge');
             if(badge) {
-                badge.className = '';
-                badge.innerHTML = '<span class="dot" aria-hidden="true"></span> Çevrimiçi';
+                badge.className = "flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-2.5 py-1 md:px-3 rounded-full font-bold text-[10px] md:text-xs border border-emerald-100 shadow-sm transition-colors duration-300";
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Çevrimiçi';
             }
             if(currentBranch) { recordsRetryCount = 0; resumeCustomerSync(); refreshData(true); }
             if (pendingSale && !saleBlocked) sendPendingSale();
@@ -1856,9 +1945,13 @@
             const msgEl = document.getElementById('toastMessage');
             msgEl.textContent = msg;
             
-            const isError = type === 'error';
-            toast.querySelector('div').className = 'toast-icon' + (isError ? ' is-error' : '');
-            toast.querySelector('i').className = isError ? 'fas fa-exclamation' : 'fas fa-check';
+            if (type === 'error') {
+                 toast.querySelector('div').className = 'w-8 h-8 bg-red-500/20 rounded-full flex items-center justify-center text-red-400 shrink-0';
+                 toast.querySelector('i').className = 'fas fa-exclamation-circle text-lg';
+            } else {
+                 toast.querySelector('div').className = 'w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 shrink-0';
+                 toast.querySelector('i').className = 'fas fa-check-circle text-lg';
+            }
 
             toast.classList.remove('-translate-y-32', 'opacity-0');
             setTimeout(() => { toast.classList.add('-translate-y-32', 'opacity-0'); }, 3000);
@@ -1900,7 +1993,7 @@
                     }
                 } catch (error) {
                     console.warn('Liderlik tablosu yüklenemedi:', error.message);
-                    document.getElementById('leaderboardList').innerHTML = '<p class="rank-empty">Sıralama hazırlanıyor, bağlantı yenileniyor...</p>';
+                    document.getElementById('leaderboardList').innerHTML = '<p class="text-center text-white/70 text-sm">Sıralama hazırlanıyor, bağlantı yenileniyor...</p>';
                     clearTimeout(leaderboardRetryTimer);
                     leaderboardRetryTimer = setTimeout(() => { if (!currentBranch) loadLeaderboard(); }, 30000);
                 } finally { leaderboardRequest = null; }
@@ -1912,18 +2005,25 @@
             const container = document.getElementById('loginLeaderboard');
             const listEl = document.getElementById('leaderboardList');
             if (!container || !listEl) return;
-            if (!list || list.length === 0) { listEl.innerHTML = '<p class="rank-empty">Bu ayın sıralaması henüz hazır değil.</p>'; return; }
+            if (!list || list.length === 0) { listEl.innerHTML = '<p class="text-center text-white/70 text-sm">Bu ayın sıralaması henüz hazır değil.</p>'; return; }
             container.classList.remove('hidden');
 
             const top3 = [...list].sort((a, b) => parseCurrency(getRevenue(b)) - parseCurrency(getRevenue(a))).slice(0, 3);
             
             if(top3.length > 0) {
-                listEl.innerHTML = top3.map((item, index) => `
-                        <div class="rank-row${index === 0 ? ' is-first' : ''}" style="animation-delay:${index * 90}ms">
-                            <span class="fig" aria-label="${index + 1}. sıra">${index + 1}</span>
-                            <div><strong>${escapeHTML(item.branch)}</strong>${index === 0 ? '<div class="rank-note">Ayın lideri</div>' : ''}</div>
-                            ${index === 0 ? '<i class="fas fa-crown" style="color:var(--pink)" aria-hidden="true"></i>' : ''}
-                        </div>`).join('');
+                listEl.innerHTML = top3.map((item, index) => {
+                    let icon = index === 0 ? '👑' : (index === 1 ? '🥈' : '🥉');
+                    let colorClass = index === 0 ? 'text-yellow-300 font-extrabold text-base' : 'text-white font-bold text-sm';
+                    let bgClass = index === 0 ? 'bg-gradient-to-r from-yellow-500/20 to-amber-500/20 border-yellow-500/30' : 'bg-white/5 border-transparent';
+                    return `
+                        <div class="flex justify-between items-center p-3 rounded-xl border transition-all ${bgClass} animate-in fade-in slide-in-from-bottom-2 duration-500" style="animation-delay: ${index * 100}ms">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl filter drop-shadow-lg">${icon}</span>
+                                <span class="${colorClass} tracking-wide">${escapeHTML(item.branch)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
             } else { container.classList.add('hidden'); }
         }
 
@@ -2182,7 +2282,7 @@
                 allRecords = []; window.customerSalesMap = {};
                 loadedRecordsKey = null;
                 updateDashboardMetrics(); checkUncalledCustomers([]); checkMissingInfo([]);
-                tbody.innerHTML = '<tr class="empty-row"><td colspan="6"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Veriler yükleniyor...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-20 text-slate-400"><i class="fas fa-spinner fa-spin"></i> Veriler yükleniyor...</td></tr>';
             }
             if (timeSpan) timeSpan.textContent = 'Güncelleniyor...';
             const request = { key, promise: null };
@@ -2213,12 +2313,12 @@
                     if (phase === 'render') {
                         recordsRenderFailureKey = key;
                         if (timeSpan) timeSpan.textContent = 'Görünüm hazırlanamadı';
-                        if (!hasData) tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Liste alındı, ancak görüntülenemedi. Sayfayı yenileyin.</td></tr>';
+                        if (!hasData) tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10 text-slate-500">Liste alındı, ancak görüntülenemedi. Sayfayı yenileyin.</td></tr>';
                         return;
                     }
                     if (timeSpan) timeSpan.textContent = 'Bağlantı bekleniyor';
                     if (!hasData) {
-                        tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Veriler hazırlanıyor. Bağlantı arka planda yenileniyor...</td></tr>';
+                        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10 text-slate-400">Veriler hazırlanıyor. Bağlantı arka planda yenileniyor...</td></tr>';
                     }
                     recordsRetryCount++;
                     const delay = Math.min(60000, 3000 * Math.pow(2, Math.min(recordsRetryCount - 1,5)));
@@ -2345,13 +2445,13 @@
         }
 
         const STATUS_CHIPS = [
-            { value: '', label: 'Tümü', color: '#667085' },
-            { value: 'aranmadı', label: 'Aranmadı', color: '#D92D20' },
-            { value: 'tekrar', label: 'Tekrar Aranacak', color: '#6938EF' },
-            { value: 'gelecek', label: 'Mağazaya Gelecek', color: '#2E90FA' },
-            { value: 'satışa döndü', label: 'Satış', color: '#17B26A' },
-            { value: 'olumsuz', label: 'Olumsuz', color: '#98A2B3' },
-            { value: '__missing', label: 'Eksik Bilgi', color: '#F79009' }
+            { value: '', label: 'Tümü', color: '#64748b' },
+            { value: 'aranmadı', label: 'Aranmadı', color: '#ef4444' },
+            { value: 'tekrar', label: 'Tekrar Aranacak', color: '#9333ea' },
+            { value: 'gelecek', label: 'Mağazaya Gelecek', color: '#2563eb' },
+            { value: 'satışa döndü', label: 'Satış', color: '#059669' },
+            { value: 'olumsuz', label: 'Olumsuz', color: '#94a3b8' },
+            { value: '__missing', label: 'Eksik Bilgi', color: '#f59e0b' }
         ];
 
         function renderStatusChips() {
@@ -2374,22 +2474,6 @@
             activeFilterMode = 'default';
             document.getElementById('filterStatus').value = value;
             renderTable();
-        }
-
-        // Durumu yeni kaydedilen etiketler, kullanıcı listeyi yenileyene kadar işaretli kalır.
-        const recentlyChanged = new Set();
-        function acknowledgeChanges() { recentlyChanged.clear(); }
-
-        // Raf etiketi çıkartması: görüşme sonucunu tek bakışta gösterir.
-        function getStatusSticker(item) {
-            const status = String(item.status == null ? '' : item.status).trim().toLocaleLowerCase('tr-TR');
-            const result = String(item.result == null ? '' : item.result).trim().toLocaleLowerCase('tr-TR');
-            if (!status || status === 'aranmadı') return { cls: 'st-uncalled', label: 'Aranmadı', showResult: false };
-            if (result.includes('satış')) return { cls: 'st-sale', label: 'Satış', showResult: false };
-            if (result.includes('tekrar')) return { cls: 'st-callback', label: 'Tekrar aranacak', showResult: false };
-            if (result.includes('gelecek')) return { cls: 'st-visit', label: 'Mağazaya gelecek', showResult: false };
-            if (result.includes('olumsuz')) return { cls: 'st-negative', label: 'Olumsuz', showResult: false };
-            return { cls: 'st-called', label: 'Arandı', showResult: Boolean(result) };
         }
 
         function renderTable() {
@@ -2459,10 +2543,13 @@
             renderStatusChips();
 
             if(filteredData.length === 0) {
-                tbody.innerHTML = `<tr class="empty-row"><td colspan="6">
-                    <div class="empty-mark" aria-hidden="true"><i class="fas fa-tag"></i></div>
-                    <strong>Bu filtreye uyan kayıt yok</strong>
-                    <span>Filtreyi değiştirin ya da sıfırlayın.</span>
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-16 text-slate-400 bg-slate-50/50 rounded-xl m-4 border border-dashed border-slate-200">
+                    <div class="flex flex-col items-center justify-center gap-3">
+                        <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-slate-300">
+                            <i class="fas fa-folder-open text-2xl"></i>
+                        </div>
+                        <p class="font-bold text-slate-500">Kayıt Bulunamadı</p>
+                    </div>
                 </td></tr>`;
                 updatePaginationControls(0);
                 if (activeFilterMode === 'missingInfo' && missingInfoRecords.length === 0) activeFilterMode = 'default';
@@ -2479,57 +2566,80 @@
 
             pageData.forEach((item, index) => {
                 const tr = document.createElement('tr');
-                const sticker = getStatusSticker(item);
+                let statusBadge = '', statusColor = '#e2e8f0'; 
+                const displayStatus = String(item.status == null ? '' : item.status).trim().toLocaleLowerCase('tr-TR');
+
+                if (displayStatus === 'arandı') {
+                    statusBadge = '<span class="status-badge bg-yellow-100 text-yellow-800 border border-yellow-200"><span class="w-2 h-2 rounded-full bg-yellow-500"></span> ARANDI</span>'; statusColor = '#eab308';
+                } else if (!displayStatus || displayStatus === 'aranmadı') {
+                    statusBadge = '<span class="status-badge bg-red-100 text-red-800 border border-red-200"><span class="w-2 h-2 rounded-full bg-red-500"></span> ARANMADI</span>'; statusColor = '#ef4444';
+                }
+                
+                tr.className = String(item.isOrder).toLowerCase() === 'evet' ? 'bg-emerald-50/40 hover:bg-emerald-50 transition duration-200' : 'hover:bg-slate-50 transition duration-200';
+                
                 const safeName = escapeHTML(item.name || "Müşteri");
-                const originalIndex = allRecords.findIndex(r => r === item);
+                const initials = safeName.replace(/[^a-zA-ZğüşıöçĞÜŞİÖÇ\s]/g, '').trim().split(/\s+/).map(n => n ? n[0] : '').join('').substring(0, 2).toUpperCase() || "M";
+                const originalIndex = allRecords.findIndex(r => r === item); 
                 const historySummary = getCustomerHistorySummary(item);
-                const changed = recentlyChanged.has(recordSaveKey(item));
-                if (changed) tr.className = 'is-changed';
-                const phoneDigits = escapeHTML(item.contact || '').replace(/[^\d+]/g, '');
 
                 tr.innerHTML = `
-                    <td data-label="Müşteri" class="c-id">
-                        <div class="rec-name">${safeName}${changed ? '<span class="changed-tag"><i class="fas fa-check" aria-hidden="true"></i>Güncellendi</span>' : ''}</div>
-                        <div class="rec-meta">${item.customerNo ? `<span class="rec-no">#${escapeHTML(item.customerNo)}</span>` : ''}${escapeHTML(item.date)}</div>
-                        ${item.lastUpdatedAt ? `<div class="rec-meta">Son işlem: ${escapeHTML(item.lastUpdatedAt)}</div>` : ''}
-                        ${historySummary.referralCount > 1 ? `<button type="button" onclick="openEditModal(${originalIndex})" class="customer-history-link">${historySummary.referralCount} yönlendirme · geçmişi gör</button>` : ''}
+                    <td data-label="Müşteri" class="pl-6 md:pl-8">
+                        <div class="customer-identity flex items-center gap-4">
+                            <div class="avatar-initials shrink-0">${initials}</div>
+                            <div>
+                                <div class="customer-name font-bold text-slate-800 text-base">${safeName}</div>
+                                ${item.customerNo ? `<div class="customer-meta text-[10px] text-indigo-400 font-mono font-bold mt-0.5">#${escapeHTML(item.customerNo)}</div>` : ''}
+                                <div class="customer-meta text-xs text-slate-400 font-medium mt-0.5">${escapeHTML(item.date)}</div>
+                                ${item.lastUpdatedAt ? `<div class="customer-meta text-xs text-slate-500 mt-0.5">Son işlem: ${escapeHTML(item.lastUpdatedAt)}</div>` : ''}
+                                ${historySummary.referralCount > 1 ? `<button type="button" onclick="openEditModal(${originalIndex})" class="customer-history-link text-xs text-indigo-600 font-semibold underline underline-offset-2 mt-2 text-left">${historySummary.referralCount} yönlendirme · Geçmişi gör</button>` : ''}
+                            </div>
+                        </div>
                     </td>
-                    <td data-label="İletişim" class="c-ph">
-                        <div class="customer-contact">
-                            <span class="phone">${escapeHTML(item.contact) || '—'}</span>
+                    <td data-label="İletişim">
+                        <div class="customer-contact text-sm font-semibold text-slate-600 flex items-center justify-end md:justify-start gap-2 flex-wrap">
+                            <span>${escapeHTML(item.contact) || '-'}</span> 
                             ${item.contact ? `
-                                <a href="${getWhatsAppUrl(item.contact, item.name, item.product, item.category)}" target="_blank" rel="noopener" class="contact-btn is-wa" title="WhatsApp mesajı gönder" aria-label="${safeName} için WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
-                                <a href="tel:${phoneDigits}" class="contact-btn is-tel c-tel" title="Ara" aria-label="${safeName} kişisini ara"><i class="fas fa-phone" aria-hidden="true"></i></a>
+                                <a href="${getWhatsAppUrl(item.contact, item.name, item.product, item.category)}" target="_blank" class="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white rounded-full transition shadow-sm border border-emerald-200" title="WhatsApp Mesajı Gönder"><i class="fab fa-whatsapp text-base"></i></a>
+                                <a href="tel:${escapeHTML(item.contact).replace(/[^\d+]/g, '')}" class="md:hidden w-8 h-8 flex items-center justify-center bg-indigo-50 text-indigo-600 rounded-full border border-indigo-100" title="Ara"><i class="fas fa-phone"></i></a>
                             ` : ''}
                         </div>
                     </td>
-                    <td data-label="Ürün" class="c-pr">
-                        <div class="rec-cat">${escapeHTML(item.category) || '—'}</div>
-                        <div class="rec-prod">${escapeHTML(item.product) || ''}</div>
-                    </td>
-                    <td data-label="Durum" class="c-st">
-                        <div class="status-cell">
-                            <span class="status-badge ${sticker.cls}">${sticker.label}</span>
-                            ${item.result && sticker.showResult ? `<span class="status-note">${escapeHTML(item.result)}</span>` : ''}
-                            ${historySummary.previousSaleCount ? '<span class="status-note is-ok">Önceki satış var</span>' : ''}
+                    <td data-label="Ürün">
+                        <div class="customer-product flex flex-col items-end md:items-start">
+                            <div class="text-sm text-slate-700 font-bold">${escapeHTML(item.category)}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${escapeHTML(item.product) || '-'}</div>
                         </div>
                     </td>
-                    <td data-label="Satış" class="c-sa">
-                        ${historySummary.saleCount ?
-                            `<div class="sale-cell">
+                    <td data-label="Durum">
+                        <div class="customer-result flex flex-col gap-2 items-end md:items-start w-full">
+                            ${statusBadge}
+                            ${item.result ? `<span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded border border-slate-200">${escapeHTML(item.result)}</span>` : ''}
+                            ${historySummary.previousSaleCount ? '<span class="text-xs font-semibold text-emerald-700">Önceki satış var</span>' : ''}
+                        </div>
+                    </td>
+                    <td data-label="Satış">
+                        ${historySummary.saleCount ? 
+                            `<div class="customer-sale flex flex-col items-end md:items-start gap-1">
+                                <span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1"><i class="fas fa-check-circle"></i> ${historySummary.saleCount} SATIŞ</span>
                                 ${historySummary.totalRevenue > 0
-                                    ? `<span class="fig sale-amount">${formatMoney(historySummary.totalRevenue)}</span>`
-                                    : `<span class="amount-missing-badge"><i class="fas fa-exclamation" aria-hidden="true"></i> Tutar eksik</span>`}
-                                <span class="sale-count">${historySummary.saleCount} satış · seçili ay</span>
-                            </div>` :
-                            `<span class="sale-none" aria-label="Satış yok">—</span>`
+                                    ? `<span class="text-emerald-600 font-bold text-sm tracking-tight">${formatMoney(historySummary.totalRevenue)}</span>
+                                <span class="text-[10px] text-slate-400">Seçili ay toplamı</span>`
+                                    : `<span class="amount-missing-badge"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> Tutar eksik</span>`}
+                            </div>` : 
+                            `<span class="text-slate-300 text-xs font-bold">-</span>`
                         }
                     </td>
-                    <td data-label="İşlem" class="c-ac">
-                        <button type="button" onclick="openEditModal(${originalIndex})" class="btn edit-btn mobile-action-btn"><i class="fas fa-pen" aria-hidden="true"></i> Düzenle</button>
+                    <td data-label="İşlem" class="pr-6 md:pr-8">
+                        <button onclick="openEditModal(${originalIndex})" class="mobile-action-btn md:w-auto bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 hover:shadow-md hover:-translate-y-0.5 p-2.5 px-4 rounded-xl transition-all shadow-sm text-sm font-bold flex items-center gap-2 group">
+                            <i class="fas fa-pen-to-square"></i> <span class="md:hidden lg:inline">Düzenle</span>
+                        </button>
                     </td>
                 `;
-
+                
+                // Mobil kart şeridi: satışta yeşil, aksi halde aranma durumu rengi.
+                if (tr.style && typeof tr.style.setProperty === 'function') {
+                    tr.style.setProperty('--row-accent', historySummary.saleCount ? '#10b981' : statusColor);
+                }
                 fragment.appendChild(tr);
             });
 
@@ -2724,7 +2834,6 @@
                 updateDashboardMetrics(); renderTable();
                 checkUncalledCustomers(allRecords); checkMissingInfo(allRecords);
             }
-            recentlyChanged.add(key); renderTable();
             showToast('Değişiklikler ekrana uygulandı; arka planda kaydediliyor.');
             saveCustomerInBackground(formData, {duplicateConfirmation: saleConfirmation, previousRecord});
 
