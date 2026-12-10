@@ -29,11 +29,12 @@ const APP_VERSION = '__APP_VERSION__';
 const SECRET_KEYS_ = ['BRANCH_PASSWORDS', 'SHEET_IDS', 'SECRET_SALT'];
 let secretsCache_ = null;
 let secretsMigrationError_ = null;
+let legacyMarkersRemoved_ = 0;
 // Değer göstermeden kurulum durumunu özetler (dağıtım kontrolü için): hangi gizli anahtar kayıtlı,
 // toplam kaç özellik var ve yaklaşık boyutu ne (Apps Script sınırı ~500 KB).
 function secretsStatus_() {
   try { getSecrets_(); } catch (_) { /* durum aşağıda raporlanır */ }
-  const status = { migrationError: secretsMigrationError_ };
+  const status = { migrationError: secretsMigrationError_, legacyMarkersRemoved: legacyMarkersRemoved_ };
   try {
     const all = PropertiesService.getScriptProperties().getProperties();
     const keys = Object.keys(all);
@@ -57,10 +58,21 @@ function getSecrets_() {
       values[key] = typeof local[key] === 'string' ? local[key] : JSON.stringify(local[key]);
       update[key] = values[key];
     });
-    try { if (props) props.setProperties(update); }
+    const save = () => { if (props) props.setProperties(update); };
+    try { save(); }
     catch (error) {
-      secretsMigrationError_ = String(error && error.message || error).slice(0, 300);
-      console.warn('Gizli ayarlar Script Properties içine yazılamadı: ' + secretsMigrationError_);
+      let finalError = error;
+      // Alan doluysa önce eski tekrar-koruma kayıtlarını temizle, sonra bir kez daha dene.
+      if (props && /kota|quota/i.test(String(error && error.message || error))) {
+        try {
+          legacyMarkersRemoved_ = cleanupLegacyWriteMarkers_(props);
+          save(); finalError = null;
+        } catch (retryError) { finalError = retryError; }
+      }
+      if (finalError) {
+        secretsMigrationError_ = String(finalError && finalError.message || finalError).slice(0, 300);
+        console.warn('Gizli ayarlar Script Properties içine yazılamadı: ' + secretsMigrationError_);
+      }
     }
   }
   const parse = text => { try { return JSON.parse(text || '{}') || {}; } catch (_) { return {}; } };
@@ -415,6 +427,8 @@ function addCustomersBulk_(dataList) {
 }
 
 // Aynı mantıksal isteğin yanıtı kaybolursa yeniden yazmadan sonucu döndür.
+// Tekrar-koruma kayıtları geçici önbellekte tutulur (6 saat); Script Properties'i doldurmaz.
+const WRITE_MARKER_TTL_ = 21600;
 function updateCustomerOnce_(payload) {
   if (!payload.operationId) return updateCustomer_(payload.data, payload.duplicateConfirmation);
   const data = payload.data;
@@ -423,21 +437,41 @@ function updateCustomerOnce_(payload) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return { status: 'error', message: 'Sunucu meşgul.', retryable: true };
   try {
-    const properties = PropertiesService.getScriptProperties();
+    let cache = null;
+    try { cache = CacheService.getScriptCache(); } catch (_) { cache = null; }
+    const read = k => { try { return cache ? cache.get(k) : null; } catch (_) { return null; } };
+    const write = (k, v) => { try { if (cache) cache.put(k, v, WRITE_MARKER_TTL_); } catch (_) {} };
     const hasSequence = typeof payload.clientId === 'string' && /^[a-z0-9-]{1,80}$/.test(payload.clientId)
       && Number.isSafeInteger(payload.sequence) && payload.sequence > 0;
     const sequenceKey = hasSequence ? key + ':client:' + payload.clientId : null;
-    if (hasSequence && Number(properties.getProperty(sequenceKey) || 0) >= payload.sequence) {
+    if (hasSequence && Number(read(sequenceKey) || 0) >= payload.sequence) {
       return { status: 'success', superseded: true, message: 'Güncel değişiklik zaten işlendi.' };
     }
-    const completed = JSON.parse(properties.getProperty(key) || '[]');
+    let completed = [];
+    try { completed = JSON.parse(read(key) || '[]'); } catch (_) { completed = []; }
+    if (!Array.isArray(completed)) completed = [];
     if (completed.includes(payload.operationId)) return { status: 'success', message: 'Kayıt Güncellendi' };
     const result = updateCustomer_(data, payload.duplicateConfirmation);
     if (result.status !== 'success') return result;
-    if (hasSequence) properties.setProperty(sequenceKey, String(payload.sequence));
+    if (hasSequence) write(sequenceKey, String(payload.sequence));
     completed.push(payload.operationId);
-    properties.setProperty(key, JSON.stringify(completed.slice(-20)));
+    write(key, JSON.stringify(completed.slice(-20)));
     return result;
+  } finally { lock.releaseLock(); }
+}
+
+// Eski sürümlerin Script Properties'e bıraktığı tekrar-koruma kayıtlarını ("writes:" ile başlayanlar) siler.
+// Diğer tüm ayarlar (gizli anahtarlar, eski satış alındıları, kayıt sürümleri) aynen korunur.
+function cleanupLegacyWriteMarkers_(props) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return 0;
+  try {
+    const all = props.getProperties();
+    const keep = {};
+    let removed = 0;
+    Object.keys(all).forEach(k => { if (k.indexOf('writes:') === 0) removed++; else keep[k] = all[k]; });
+    if (removed) props.setProperties(keep, true);
+    return removed;
   } finally { lock.releaseLock(); }
 }
 

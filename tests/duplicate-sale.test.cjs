@@ -15,6 +15,7 @@ const sheet={getName:()=>sheetName,getLastRow:()=>rows.length,getMaxColumns:()=>
  setValues(values){if(col===1 && w===14)writes++;values.forEach((r,i)=>{rows[row-1+i] ||= Array(columns).fill('');r.forEach((value,j)=>rows[row-1+i][col-1+j]=value);});},setNumberFormat(){}};}};
 const properties=new Map();
 const server=vm.createContext({console,SpreadsheetApp:{openById:()=>({getSheetByName:()=>sheet}),flush(){}},
+ CacheService:{getScriptCache:()=>{const m=globalThis.__dupCache||(globalThis.__dupCache=new Map());return {get:k=>m.has(k)?m.get(k):null,put:(k,v)=>m.set(k,v)};}},
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>properties.get(k),setProperty:(k,v)=>properties.set(k,v)})},
  LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
  Utilities:{formatDate(date,zone,format){return format.includes('yyyy')?'2026-10-30T12:00':'30.10.2026 12:00';},

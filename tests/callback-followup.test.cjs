@@ -23,6 +23,7 @@ const row=(hours,patch={})=>{
 };
 const sheets=new Map();
 const ctx=vm.createContext({console,Date:ClockDate,SpreadsheetApp:{openById:()=>({getSheetByName:name=>sheets.get(name),getSheets:()=>[...sheets.values()]}),flush(){}},
+ CacheService:{getScriptCache:()=>{const m=globalThis.__cbCache||(globalThis.__cbCache=new Map());return {get:k=>m.has(k)?m.get(k):null,put:(k,v)=>m.set(k,v)};}},
  PropertiesService:{getScriptProperties:()=>({getProperty:key=>props.get(key),setProperty:(key,value)=>props.set(key,value)})},
  LockService:{getScriptLock:()=>({tryLock(){if(onLock){const fn=onLock;onLock=null;fn();}return allowLock;},releaseLock(){}})},
  Utilities:{getUuid:()=>String(++uuid),DigestAlgorithm:{SHA_256:'sha'},computeDigest:(_,text)=>[...Buffer.from(text)],base64EncodeWebSafe:bytes=>Buffer.from(bytes).toString('base64url')}});

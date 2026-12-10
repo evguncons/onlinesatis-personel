@@ -41,6 +41,36 @@ function serverContext(properties) {
   assert.equal(vm.runInContext("SHEET_CONFIGS.find(c => c.displayName === 'Gebze Şubesi').id", ctx), backendSource.secrets.SHEET_IDS['Gebze Şubesi']);
 }
 
+// 1b) Alan doluysa eski writes: kayıtları silinir, gizli ayarlar ikinci denemede yazılır.
+{
+  const store = new Map([['writes:old', '["op"]'], ['writes:old:client:c', '2'], ['sale:x:op', '{}']]);
+  let full = true;
+  const ctx = vm.createContext({
+    console: { log() {}, warn() {} },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: key => store.has(key) ? store.get(key) : null,
+      getProperties: () => Object.fromEntries(store),
+      setProperties(values, deleteOthers) {
+        if (full && !deleteOthers) throw new Error('Mülk depolama alanı kotasını aştınız.');
+        if (deleteOthers) { store.clear(); full = false; }
+        Object.entries(values).forEach(([k, v]) => store.set(k, v));
+      }
+    }) },
+    Utilities: { DigestAlgorithm: { SHA_256: 'sha256' },
+      computeDigest: (_, raw) => [...crypto.createHash('sha256').update(raw).digest()],
+      base64EncodeWebSafe: bytes => Buffer.from(bytes).toString('base64url') },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput(text) { return { getContent: () => text, setMimeType() { return this; } }; } }
+  });
+  vm.runInContext(backendSource(), ctx);
+  const status = vm.runInContext('secretsStatus_()', ctx);
+  assert.equal(status.migrationError, null);
+  assert.equal(status.legacyMarkersRemoved, 2);
+  assert.equal(status.BRANCH_PASSWORDS && status.SHEET_IDS && status.SECRET_SALT, true);
+  assert.ok(store.has('sale:x:op'), 'Eski satış alındıları korunmalı');
+  assert.ok(![...store.keys()].some(k => k.startsWith('writes:')));
+}
+
 // 2) Yerel dosya yokken Script Properties tek kaynak olur; aynı şifre aynı token'ı üretir.
 {
   const { ctx } = serverContext({ BRANCH_PASSWORDS: JSON.stringify({ 'Gebze Şubesi': 'gebze.123456*' }), SHEET_IDS: JSON.stringify({ 'Gebze Şubesi': 'sheet-gebze' }), SECRET_SALT: 'salt-1' });

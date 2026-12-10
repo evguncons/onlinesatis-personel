@@ -127,6 +127,12 @@ const run = code => vm.runInContext(code,ctx);
  assert.equal(vm.runInContext('writes',server),2);
  vm.runInContext("operation.sequence=3;operation.operationId='third';updateCustomerOnce_(operation);",server);
  assert.equal(vm.runInContext('writes',server),3);
+ assert.equal([...properties.keys()].filter(k=>k.startsWith('writes:')).length,0,'Tekrar-koruma kayıtları Script Properties içine yazılmamalı');
+ // Eski sürümün bıraktığı writes: kayıtları temizlenir, diğer ayarlar korunur.
+ const legacy=new Map([['writes:a','["x"]'],['writes:a:client:c','3'],['sale:s:op','{}'],['records-version:s','v1'],['SECRET_SALT','keep']]);
+ const legacyProps={getProperties:()=>Object.fromEntries(legacy),setProperties(values,deleteOthers){if(deleteOthers)legacy.clear();Object.entries(values).forEach(([k,v])=>legacy.set(k,v));}};
+ assert.equal(vm.runInContext('cleanupLegacyWriteMarkers_',server)(legacyProps),2);
+ assert.deepEqual([...legacy.keys()].sort(),['SECRET_SALT','records-version:s','sale:s:op']);
 
 
  // Contact rules apply equally in the editor and before a sheet write.
