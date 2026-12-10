@@ -70,6 +70,10 @@ if (mode === 'live') {
   const match = out.match(/version\s+(\d+)/i) || out.match(/(\d+)\s*$/m);
   if (!match) { console.error('Oluşturulan sürüm numarası okunamadı.'); process.exit(1); }
   const versionNumber = match[1];
+  // Geri dönüş için canlı dağıtımın şu anki sürümü (ör. "@81") okunur.
+  const listing = run('clasp', ['list-deployments'], { capture: true });
+  const previousMatch = listing.match(new RegExp(config.deploymentId.replace(/[-]/g, '\\-') + '\\s+@(\\d+)'));
+  const previousVersion = previousMatch ? previousMatch[1] : null;
   run('clasp', ['update-deployment', config.deploymentId, '-V', versionNumber, '-d', arg(description)]);
   console.log(`\nCanlı dağıtım güncellendi → Apps Script sürüm ${versionNumber} (${version}).`);
   console.log(`Panel adresi: https://script.google.com/macros/s/${config.deploymentId}/exec`);
@@ -77,7 +81,17 @@ if (mode === 'live') {
   fs.copyFileSync(path.join(root, 'build', 'index.html'), path.join(root, 'index.html'));
   console.log('Kökteki index.html (Streamlit) ' + version + ' sürümüyle güncellendi.');
   try { await smokeCheck(version); }
-  catch (error) { console.error('\nCANLI KONTROL BAŞARISIZ: ' + error.message); process.exit(1); }
+  catch (error) {
+    console.error('\nCANLI KONTROL BAŞARISIZ: ' + error.message);
+    if (previousVersion) {
+      console.error(`Canlı dağıtım önceki sürüme (${previousVersion}) geri alınıyor...`);
+      run('clasp', ['update-deployment', config.deploymentId, '-V', previousVersion, '-d', arg('Geri alındı: ' + description)]);
+      fs.copyFileSync(path.join(root, 'index.html'), path.join(root, 'build', 'index.failed.html'));
+      spawnSync('git', ['checkout', '--', 'index.html'], { cwd: root });
+      console.error(`Geri alındı → sürüm ${previousVersion}. Kökteki index.html değiştirilmedi.`);
+    }
+    process.exit(1);
+  }
 }
 })();
 
