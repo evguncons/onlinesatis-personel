@@ -1,0 +1,23 @@
+# Gizli bilgiler — ASLA commit etmeyin
+src/secrets.local.js
+.clasprc.json
+*.local.js
+
+# Üretilen dosyalar
+build/
+.build-version
+node_modules/
+
+# Proje dışı / büyük dosyalar
+artifacts/
+output/
+_arsiv/
+*.zip
+*.mp4
+*.png
+!docs/**/*.png
+
+# Sistem
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

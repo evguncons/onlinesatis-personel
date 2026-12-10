@@ -1,0 +1,84 @@
+# main dalına her push'ta: testler çalışır, geçerse Apps Script'e gönderilir, canlı /exec
+# dağıtımı yeni sürüme taşınır ve kökteki index.html (Streamlit) aynı sürümle commit'lenir.
+# Açık paneller birkaç dakika içinde "Yeni sürüm" bildirimi görür.
+#
+# Gerekli GitHub secret (Settings > Secrets and variables > Actions):
+#   CLASPRC_JSON  -> bilgisayardaki %USERPROFILE%\.clasprc.json dosyasının tamamı
+# Secret yoksa yalnızca testler çalışır, dağıtım adımı atlanır.
+name: Test ve Apps Script dağıtımı
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: "Canlı /exec dağıtımını da güncelle"
+        type: boolean
+        default: true
+
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tests/run-all.cjs
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: clasp kimlik bilgisi
+        id: auth
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "CLASPRC_JSON secret tanımlı değil; dağıtım atlandı."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: clasp kur
+        if: steps.auth.outputs.ready == 'true'
+        run: npm install -g @google/clasp@3.4.1
+      - name: Apps Script'e gönder ve dağıt
+        if: steps.auth.outputs.ready == 'true'
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.live }}" != "true" ]; then
+            node scripts/deploy.cjs --no-secrets --skip-tests
+          else
+            node scripts/deploy.cjs --no-secrets --skip-tests --live
+          fi
+      - name: Streamlit index.html'ini commit'le
+        if: steps.auth.outputs.ready == 'true'
+        run: |
+          if git diff --quiet -- index.html; then
+            echo "index.html değişmedi."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Streamlit panelini güncelle ($(cat .build-version)) [skip ci]"
+          git push
+      - name: Kimlik dosyasını sil
+        if: always()
+        run: rm -f "$HOME/.clasprc.json"

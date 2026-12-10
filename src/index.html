@@ -1,0 +1,2882 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>HEDEF AVM ONLİNE SATIŞ PERSONEL GİRİŞİ</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], },
+                    colors: {
+                        brand: {
+                            50: '#fdf2f8', 100: '#fce7f3', 200: '#fbcfe8',
+                            300: '#f9a8d4', 400: '#f472b6', 500: '#ec4899',
+                            600: '#db2777', 700: '#be185d', 800: '#9d174d',
+                            900: '#831843',
+                        }
+                    },
+                    animation: {
+                        'float': 'floating 3s ease-in-out infinite',
+                        'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        floating: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-5px)' }, },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-3px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(3px, 0, 0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root { --bg-color: #fff1f2; --mobile-overlay-clearance:76px; }
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: var(--bg-color);
+            color: #1f2937; 
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            background-image: radial-gradient(at 0% 0%, hsla(328,90%,92%,1) 0, transparent 50%), 
+                              radial-gradient(at 50% 0%, hsla(308,83%,93%,1) 0, transparent 50%), 
+                              radial-gradient(at 100% 0%, hsla(347,89%,91%,1) 0, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 28px;
+            box-shadow: 0 15px 45px -10px rgba(219, 39, 119, 0.1);
+        }
+
+        .modern-input {
+            width: 100%; padding: 14px 18px; font-size: 0.95rem; border: 1.5px solid #e5e7eb; 
+            border-radius: 16px; background-color: #ffffff; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            color: #374151; font-weight: 600; appearance: none; box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+            min-height: 52px;
+        }
+        .modern-input:focus { outline: none; border-color: #f472b6; background-color: #fff; box-shadow: 0 0 0 4px rgba(244, 114, 182, 0.15); transform: translateY(-1px); }
+        .modern-input:disabled { background-color: #f9fafb; cursor: not-allowed; opacity: 0.8; color: #9ca3af; border-color: #f3f4f6; box-shadow: none; }
+        .input-error { border-color: #e11d48 !important; background-color: #fff1f2 !important; animation: shake 0.3s ease-in-out; }
+
+        .custom-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .custom-table th { color: #831843; font-weight: 700; font-size: 0.75rem; padding: 20px 24px; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(253, 242, 248, 0.8); border-bottom: 2px solid #fce7f3; }
+        .custom-table td { padding: 20px 24px; font-size: 0.95rem; vertical-align: middle; background: rgba(255, 255, 255, 0.8); border-bottom: 1px solid #fce7f3; transition: all 0.2s ease; }
+        .custom-table tr:hover td { background-color: #fff0f7; }
+
+        .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 9999px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.025em; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .avatar-initials { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; color: white; background: linear-gradient(135deg, #ec4899 0%, #be185d 100%); box-shadow: 0 4px 10px -2px rgba(236, 72, 153, 0.4); border: 2px solid #fff; }
+
+        .customer-history { background:#fff; border:1px solid #f3dce8; border-radius:22px; padding:clamp(18px,3vw,26px); box-shadow:0 3px 12px rgba(131,24,67,.035); }
+        .history-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+        .history-title { display:flex; align-items:center; gap:11px; }
+        .history-title-icon { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; background:#fdf2f8; color:#be185d; }
+        .history-title h4 { font-size:18px; line-height:1.4; font-weight:800; color:#1e293b; margin:0; }
+        .history-title p { font-size:13px; line-height:1.5; color:#64748b; margin:4px 0 0; }
+        .history-counts { display:flex; gap:6px; flex-wrap:wrap; }
+        .history-chip { display:inline-flex; align-items:center; gap:6px; border-radius:8px; padding:7px 10px; font-size:13px; line-height:1.4; font-weight:700; color:#475569; background:#f1f5f9; }
+        .history-chip--sale { color:#047857; background:#ecfdf5; }
+        .history-sales-summary { margin-top:18px; padding:15px 17px; border:1px solid #a7e5d1; border-radius:14px; background:#f0fdf7; display:flex; justify-content:space-between; align-items:center; gap:14px; }
+        .history-sales-summary h5 { margin:0; color:#065f46; font-size:15px; line-height:1.6; font-weight:800; display:flex; align-items:baseline; gap:8px; }
+        .history-sales-summary p { margin:5px 0 0; font-size:13px; color:#3f6e60; line-height:1.6; }
+        .history-total { flex-shrink:0; text-align:right; }
+        .history-total strong { display:block; font-size:clamp(22px,2.5vw,26px); font-weight:800; letter-spacing:-.6px; color:#047857; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+        .history-total .history-total-label { display:block; font-size:12px; line-height:1.5; color:#3f6e60; margin-top:3px; }
+        .history-amount-missing { color:#92400e; background:#fff7e5; border:1px solid #f3d397; border-radius:7px; display:inline-flex; align-items:center; gap:5px; padding:6px 9px; font-size:13px; font-weight:700; line-height:1.5; }
+        .history-list { list-style:none; padding:0 0 0 18px; margin:20px 0 0; position:relative; }
+        .history-list::before { content:''; position:absolute; top:12px; bottom:22px; left:4px; width:2px; background:#f1dce6; }
+        .history-entry { --history-accent:#94a3b8; position:relative; margin-bottom:14px; min-width:0; }
+        .history-entry:last-child { margin-bottom:0; }
+        .history-entry::before { content:''; position:absolute; left:-19px; top:20px; width:12px; height:12px; border-radius:50%; background:var(--history-accent); border:3px solid #fff; box-shadow:0 0 0 1px var(--history-accent); }
+        .history-entry--current { --history-accent:#db2777; }
+        .history-entry--sale { --history-accent:#059669; }
+        .history-card { padding:16px; border:1px solid #e2e8f0; border-radius:14px; background:#fff; }
+        .history-entry--current .history-card { border-color:#f2b8d2; background:#fffafd; box-shadow:inset 3px 0 0 #db2777; }
+        .history-entry--sale:not(.history-entry--current) .history-card { border-color:#b9e6d8; box-shadow:inset 3px 0 0 #059669; }
+        .history-card-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+        .history-date { display:inline-flex; align-items:center; flex-wrap:wrap; gap:7px; font-size:13px; line-height:1.5; color:#475569; font-weight:600; }
+        .history-date i { color:#94a3b8; }
+        .history-time { color:#64748b; margin-left:3px; font-weight:400; }
+        .history-current { color:#be185d; background:#fce7f3; font-size:12px; line-height:1.5; font-weight:800; border-radius:7px; padding:6px 9px; display:inline-flex; align-items:center; gap:6px; }
+        .history-previous { color:#64748b; font-size:13px; line-height:1.5; }
+        .history-product { margin:0; font-size:17px; line-height:1.6; font-weight:800; color:#1e293b; overflow-wrap:anywhere; }
+        .history-customer-number { margin-top:5px; font-size:13px; line-height:1.5; color:#64748b; overflow-wrap:anywhere; }
+        .history-outcome { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:11px; }
+        .history-badge { display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border-radius:7px; font-size:12px; font-weight:700; line-height:1.5; }
+        .history-badge--called { background:#eef2ff; color:#4338ca; }
+        .history-badge--uncalled { background:#fff1f2; color:#be123c; }
+        .history-badge--sale { background:#dff7ed; color:#047857; }
+        .history-badge--negative { background:#fff1f2; color:#9f1239; }
+        .history-badge--followup { background:#fff7e5; color:#92400e; }
+        .history-badge--neutral { background:#f1f5f9; color:#475569; }
+        .history-sale-amount { color:#047857; font-size:18px; line-height:1.5; font-weight:800; margin-left:auto; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+        .history-note { margin-top:13px; padding:11px 12px; border-radius:10px; background:#f8fafc; border:1px solid #edf0f4; }
+        .history-entry--current .history-note { background:#fff; border-color:#f7e5ee; }
+        .history-note-label { display:flex; align-items:center; gap:6px; color:#64748b; font-size:12px; line-height:1.5; font-weight:700; margin-bottom:6px; }
+        .history-note p { color:#334155; margin:0; font-size:15px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere; }
+        .history-note-empty { margin:11px 0 0; color:#64748b; font-size:13px; line-height:1.5; }
+        .history-edit-hint { margin:18px 0 0; padding-top:13px; border-top:1px dashed #edd5e1; color:#64748b; font-size:13px; line-height:1.7; display:flex; align-items:flex-start; gap:8px; }
+        .history-edit-hint i { color:#be185d; margin-top:4px; }
+        .history-title, .history-title > div, .history-sales-summary > div { min-width:0; }
+        .history-chip, .history-current, .history-badge { max-width:100%; overflow-wrap:anywhere; }
+        .history-sales-summary i, .history-title-icon { flex-shrink:0; }
+        .history-total { max-width:100%; }
+        @media (max-width:600px) {
+            .customer-history { padding:16px; border-radius:18px; }
+            .history-title h4 { font-size:17px; }
+            .history-heading { align-items:flex-start; gap:12px; }
+            .history-counts { width:100%; padding-left:0; }
+            .history-sales-summary { align-items:flex-start; flex-direction:column; gap:10px; padding:13px; }
+            .history-total { text-align:left; }
+            .history-card { padding:14px; }
+            .history-card-top { align-items:flex-start; flex-direction:column; gap:9px; }
+            .history-product { font-size:16px; }
+            .history-list { padding-left:14px; }
+            .history-list::before { left:3px; }
+            .history-entry::before { left:-16px; }
+            .history-sale-amount { flex-basis:100%; margin-left:0; margin-top:3px; }
+        }
+
+        /* Başlık/alt işlemler küçülmez; yalnızca orta bölüm kaydırılır. */
+        #editModal { align-items:center; padding:24px; }
+        #editModal .edit-dialog { width:100%; max-width:900px; height:calc(100vh - 48px); height:calc(100dvh - 48px); max-height:1000px; min-height:0; border-radius:24px; overflow:hidden; }
+        #editModal .edit-dialog-header, #editModal .edit-dialog-footer { position:relative; flex:0 0 auto; }
+        #editModal .edit-dialog-header { padding:22px 28px; gap:16px; }
+        #editModal .edit-dialog-title { font-size:26px; line-height:1.3; }
+        #editModal .edit-dialog-title:focus { outline:none; }
+        #editModal .edit-dialog-subtitle { margin-top:5px; font-size:13px; line-height:1.5; text-transform:none; letter-spacing:0; color:#64748b; }
+        #editModal .edit-dialog-close { width:44px; height:44px; min-width:44px; }
+        #editModalScroll { flex:1 1 0%; min-height:0; min-width:0; padding:26px 28px; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; overflow-anchor:none; scroll-padding-block:24px; -webkit-overflow-scrolling:touch; }
+        #editForm { display:flex; flex-direction:column; gap:26px; min-width:0; }
+        #editForm > *, #editForm .grid > * { min-width:0; }
+        #editModal .modern-input { min-height:50px; max-width:100%; font-size:16px; line-height:1.5; padding:12px 14px; }
+        #editModal .modern-input:focus { transform:none; }
+        #editModal label { font-size:14px; line-height:1.5; }
+        #editForm > div > h4 { font-size:15px; line-height:1.5; }
+        #editModal #m_amount { padding-left:40px; font-size:18px; }
+        #editModal #m_note { min-height:112px; }
+        #editModal #m_branch, #editModal #m_date { width:100%; min-width:0; font-size:15px; line-height:1.6; }
+        #editModal #step3box button { min-height:40px; font-size:13px; line-height:1.5; padding:8px 12px; }
+        #editModal #step3box > div > span { font-size:12px; line-height:1.5; }
+        #editModal #customerNoRequiredBadge, #editModal #noteRequiredBadge, #editModal #amountRequiredBadge { font-size:12px; line-height:1.5; }
+        #editModal #m_isOrder:disabled { color:#475569; opacity:1; }
+        #editModal .edit-dialog-footer { display:flex; flex-direction:row; justify-content:flex-end; gap:12px; padding:16px 28px; padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+        #editModal .edit-dialog-footer button { width:auto; min-width:128px; min-height:48px; font-size:15px; line-height:1.5; padding:12px 24px; }
+        #editModal .edit-dialog-footer #updateBtn { min-width:160px; order:2; }
+        #editModal .edit-dialog-footer .edit-dialog-cancel { order:1; }
+        #editModal button:focus-visible, #editModal a:focus-visible { outline:3px solid #be185d; outline-offset:3px; }
+        @media (min-width:641px) and (max-width:1024px) {
+            #editModal { padding:16px; }
+            #editModal .edit-dialog { height:calc(100vh - 32px); height:calc(100dvh - 32px); border-radius:20px; }
+            #editModalScroll { padding:22px; }
+        }
+        @media (max-width:640px) {
+            #editModal { padding:0; }
+            #editModal .edit-dialog { height:100vh; height:100dvh; max-height:none; border-radius:0; }
+            #editModal .edit-dialog-header { padding:16px; padding-top:max(16px,env(safe-area-inset-top)); padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); gap:12px; }
+            #editModal .edit-dialog-title { font-size:22px; }
+            #editModal .edit-dialog-subtitle { font-size:13px; }
+            #editModalScroll { padding:18px 14px 24px; padding-left:max(14px,env(safe-area-inset-left)); padding-right:max(14px,env(safe-area-inset-right)); scroll-padding-block:18px; }
+            #editForm { gap:22px; }
+            #editModal .edit-branch-summary { grid-template-columns:minmax(0,1fr); gap:14px; }
+            #editModal .edit-dialog-footer { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; padding:12px 16px; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+            #editModal .edit-dialog-footer button, #editModal .edit-dialog-footer #updateBtn { min-width:0; width:100%; min-height:48px; padding:12px; }
+        }
+        @media (max-height:560px) and (min-width:641px) {
+            #editModal { padding:8px; }
+            #editModal .edit-dialog { height:calc(100vh - 16px); height:calc(100dvh - 16px); }
+            #editModal .edit-dialog-header { padding:12px 20px; }
+            #editModal .edit-dialog-title { font-size:22px; }
+            #editModal .edit-dialog-footer { padding:10px 20px; }
+        }
+        @media (prefers-reduced-motion:reduce) {
+            #editModal, #editModal .edit-dialog, #editModal .modern-input { transition:none; }
+        }
+
+        @media (max-width: 1024px) {
+            .glass-card { border: none; box-shadow: none; background: transparent; border-radius: 0; padding-bottom: 2rem;}
+            .custom-table thead { display: none; }
+            .custom-table, .custom-table tbody, .custom-table tr, .custom-table td { display: block; width: 100%; }
+            .custom-table tr { margin-bottom: 16px; border-radius: 20px; background: white; border: 1px solid #fce7f3; box-shadow: 0 4px 15px -3px rgba(219, 39, 119, 0.1); position: relative; overflow: hidden; padding-bottom: 8px;}
+            .custom-table tr::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #e2e8f0; z-index: 2; }
+            .custom-table td { padding: 14px 16px; border-bottom: 1px solid #f9fafb; display: flex; justify-content: space-between; align-items: center; text-align: right; }
+            .custom-table td:first-child { background: linear-gradient(to right, #fff1f2, #fff); border-bottom: 1px dashed #fbcfe8; padding: 16px; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; }
+            .custom-table td:last-child { border-bottom: none; justify-content: center; padding: 12px 16px; background: #fafaf9; }
+            .custom-table td::before { content: attr(data-label); font-weight: 800; color: #9d174d; font-size: 0.70rem; text-transform: uppercase; text-align: left; margin-right: auto; letter-spacing: 0.05em; }
+            .custom-table td > div, .custom-table td > span { text-align: right; max-width: 65%; }
+            .mobile-action-btn { width: 100%; justify-content: center; padding: 14px; font-size: 1rem; }
+            .mobile-filter-grid { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+        }
+
+        #mainApp .crm-toolbar { flex-direction:column; align-items:stretch; }
+        #mainApp .crm-filters { display:grid; grid-template-columns:minmax(200px,1.5fr) minmax(150px,1fr) minmax(170px,1fr) auto auto auto; width:100%; min-width:0; align-items:center; }
+        #mainApp .crm-filters > * { min-width:0; width:100%; }
+        #mainApp .crm-add { order:5; min-height:52px; }
+        #mainApp .crm-export { order:6; }
+        #mainApp .crm-filters button > span { display:inline; }
+        @media (min-width:1025px) and (max-width:1279px) {
+            #mainApp .crm-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+        }
+
+        /* Alt sağdaki yüzen logolar için cihaz güvenli alanından bağımsız boşluk. */
+        @media (max-width:1024px) {
+            #mainApp { padding:12px; padding-bottom:calc(var(--mobile-overlay-clearance) + 28px + env(safe-area-inset-bottom,0px)); }
+            #mainApp > header { gap:14px; margin-bottom:18px; }
+            #headerTitle { font-size:clamp(19px,5vw,25px); overflow-wrap:anywhere; }
+            #networkStatusBadge { font-size:12px; }
+            #mainApp .panel-metrics > * { min-width:0; }
+            #mainApp .panel-metric-label { font-size:12px; line-height:1.5; letter-spacing:0; }
+            #metricMonthRevenue, #metricConversion { font-size:19px; line-height:1.5; overflow-wrap:anywhere; }
+            #metricConversionDetail { font-size:12px; line-height:1.5; }
+            #mainApp .panel-header-actions button { min-height:48px; padding:12px 14px; }
+            #mainApp .panel-header-actions #lastTime { font-size:12px; margin-left:0; }
+            #missingInfoNotification { animation:none; transform:none; }
+            #missingInfoNotification > div { display:grid; grid-template-columns:40px minmax(0,1fr); gap:12px; align-items:start; padding:16px; }
+            #missingInfoNotification > div > div:nth-child(2) { text-align:left; min-width:0; }
+            #missingInfoNotification h4 { font-size:15px; line-height:1.5; }
+            #missingInfoNotification h4 { color:#92400e; }
+            #missingInfoMessage { font-size:13px; line-height:1.6; }
+            #missingInfoNotification i { animation:none; }
+            #missingInfoNotification button { grid-column:1/-1; width:100%; min-height:44px; font-size:14px; }
+            #mainApp .crm-list { min-height:0; padding-bottom:0; }
+            #mainApp .crm-toolbar { padding:16px; gap:16px; border:1px solid #fce7f3; border-radius:20px; margin-bottom:14px; background:#fff; }
+            #mainApp .crm-heading > div { display:block; }
+            #mainApp .crm-heading h3 { font-size:18px; }
+            #mainApp .crm-heading p { margin:5px 0 0 0; font-size:13px; }
+            #mainApp .crm-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+            #mainApp .crm-filters > * { width:100%; min-width:0; }
+            #mainApp .crm-filter-search { grid-column:1/-1; order:1; }
+            #mainApp .crm-filter-month { order:2; }
+            #mainApp .crm-filter-status { order:3; }
+            #mainApp .crm-reset { order:4; }
+            #mainApp .crm-export { order:5; }
+            #mainApp .crm-add { grid-column:1/-1; order:0; min-height:48px; font-size:15px; }
+            #mainApp .crm-filters input, #mainApp .crm-filters select { height:50px; min-height:50px; font-size:16px; }
+            #mainApp .crm-filters button { min-height:48px; border-radius:13px; }
+            #mainApp .crm-filters button > span { display:inline; }
+            #mainApp .crm-records { overflow-x:visible; background:transparent; padding-bottom:0; }
+            #mainApp .custom-table tr { border-radius:18px; margin-bottom:14px; padding-bottom:0; }
+            #mainApp .custom-table td { display:grid; grid-template-columns:76px minmax(0,1fr); gap:12px; padding:14px 16px; font-size:14px; }
+            #mainApp .custom-table td::before { margin:0; align-self:center; font-size:11px; line-height:1.5; letter-spacing:0; }
+            #mainApp .custom-table td > div, #mainApp .custom-table td > span { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+            #mainApp .custom-table td:first-child { display:block; padding:18px 16px; }
+            #mainApp .custom-table td:first-child::before, #mainApp .custom-table td:last-child::before { display:none; }
+            #mainApp .custom-table .customer-identity { width:100%; max-width:100%; text-align:left; gap:12px; }
+            #mainApp .custom-table .customer-identity > div:last-child { min-width:0; flex:1; }
+            #mainApp .custom-table .customer-name { font-size:16px; line-height:1.5; }
+            #mainApp .custom-table .customer-meta { font-size:12px; line-height:1.6; }
+            #mainApp .custom-table .customer-history-link { display:inline-block; max-width:100%; padding:8px 0; min-height:36px; font-size:13px; line-height:1.5; text-align:left; }
+            #mainApp .custom-table .customer-contact { justify-content:flex-end; gap:8px; }
+            #mainApp .custom-table .customer-contact > span { flex-basis:100%; font-size:15px; }
+            #mainApp .custom-table .customer-contact a { width:44px; height:44px; }
+            #mainApp .custom-table .customer-contact a[href^="tel:"] { display:flex; }
+            #mainApp .custom-table .customer-product, #mainApp .custom-table .customer-result, #mainApp .custom-table .customer-sale { align-items:flex-end; }
+            #mainApp .custom-table .customer-product > div { font-size:14px; line-height:1.6; }
+            #mainApp .custom-table .customer-product > div:last-child { font-size:13px; }
+            #mainApp .custom-table .customer-result > span { font-size:12px; line-height:1.5; }
+            #mainApp .custom-table .customer-sale > span:last-child { font-size:12px; }
+            #mainApp .custom-table td:last-child { display:block; padding:12px 16px; background:#fff; }
+            #mainApp .custom-table .mobile-action-btn { width:100%; min-height:48px; justify-content:center; padding:12px; font-size:15px; }
+            #mainApp .custom-table .mobile-action-btn > span { display:inline; }
+            #mainApp .custom-table td[colspan] { display:block; padding:32px 16px; text-align:center; }
+            #mainApp .custom-table td[colspan] > div { max-width:100%; text-align:center; }
+            #mainApp .crm-pagination { padding:16px; border:1px solid #fce7f3; border-radius:18px; gap:12px; }
+            #mainApp .crm-pagination > div { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); width:100%; gap:8px; }
+            #btnPrev, #btnNext { min-width:0; min-height:46px; justify-content:center; padding:10px; font-size:13px; }
+            #pageInfo { min-width:60px; padding:12px 8px; }
+            #editModal .edit-dialog-footer { padding-bottom:calc(var(--mobile-overlay-clearance) + env(safe-area-inset-bottom,0px)); }
+            #editModalScroll { padding-bottom:28px; scroll-padding-bottom:28px; }
+            #addModal { padding:14px; padding-bottom:calc(var(--mobile-overlay-clearance) + 20px + env(safe-area-inset-bottom,0px)); }
+            #addModal .add-dialog { margin:0 auto; padding:20px 16px; border-radius:20px; }
+            #addModal .modern-input { font-size:16px; min-height:50px; }
+            #saleSubmit { width:100%; min-height:50px; }
+            #duplicateWarningModal { padding:16px; padding-bottom:calc(var(--mobile-overlay-clearance) + env(safe-area-inset-bottom,0px)); }
+            #duplicateWarningModal > div { max-height:calc(100vh - var(--mobile-overlay-clearance) - 32px - env(safe-area-inset-bottom,0px)); max-height:calc(100dvh - var(--mobile-overlay-clearance) - 32px - env(safe-area-inset-bottom,0px)); overflow-y:auto; overscroll-behavior-y:contain; }
+        }
+        @media (max-width:640px) {
+            #mainApp .panel-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+            #mainApp .panel-daily-target { grid-column:1/-1; }
+            #mainApp .panel-conversion-values { flex-wrap:wrap; gap:2px 8px; }
+            #mainApp .panel-metric-label { font-size:11px; }
+        }
+        @media (max-width:360px) {
+            #mainApp .crm-filter-month, #mainApp .crm-filter-status { grid-column:1/-1; }
+            #mainApp .custom-table td { grid-template-columns:64px minmax(0,1fr); gap:8px; padding-inline:14px; }
+        }
+
+        #uncalledNotification { border:1px solid #f4bed3; border-left:5px solid #db2777; border-radius:20px; background:#fff; box-shadow:0 6px 20px rgba(157,23,77,.06); }
+        .call-alert-layout { display:flex; align-items:center; gap:18px; padding:20px 22px; }
+        .call-alert-number { display:flex; flex-direction:column; align-items:center; justify-content:center; flex-shrink:0; min-width:76px; padding:12px; border-radius:14px; background:#fff1f6; color:#be185d; }
+        .call-alert-number strong { font-size:32px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; }
+        .call-alert-number span { font-size:11px; font-weight:700; margin-top:5px; }
+        .call-alert-copy { flex:1; min-width:0; }
+        .call-alert-copy h4 { margin:0; display:flex; align-items:baseline; gap:8px; color:#831843; font-size:19px; font-weight:800; line-height:1.5; }
+        .call-alert-copy h4 i { font-size:15px; color:#db2777; flex-shrink:0; }
+        .call-alert-copy p { margin:5px 0 0; color:#64748b; font-size:14px; line-height:1.7; }
+        .call-alert-scope { display:inline-flex; align-items:center; gap:5px; color:#9d174d; background:#fdf2f8; border-radius:6px; padding:2px 7px; font-size:12px; font-weight:600; margin-right:6px; }
+        .call-alert-button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:48px; min-width:132px; flex-shrink:0; padding:12px 20px; border:1px solid #be185d; border-radius:12px; background:#be185d; color:#fff; font-size:14px; font-weight:700; transition:background-color .15s; }
+        .call-alert-button:hover { background:#9d174d; }
+        .call-alert-button:focus-visible { outline:3px solid #db2777; outline-offset:4px; }
+        @media (max-width:640px) {
+            #uncalledNotification { border-radius:16px; }
+            .call-alert-layout { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:start; gap:14px; padding:16px; }
+            .call-alert-number { min-width:64px; padding:11px 9px; border-radius:11px; }
+            .call-alert-number strong { font-size:28px; }
+            .call-alert-copy h4 { font-size:16px; gap:6px; }
+            .call-alert-copy p { font-size:13px; }
+            .call-alert-scope { display:table; margin:0 0 4px; }
+            .call-alert-button { grid-column:1/-1; width:100%; }
+        }
+
+        /* --- Hızlı durum çipleri --- */
+        .status-chips-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:14px 32px; border-bottom:1px solid #fce7f3; background:rgba(255,255,255,.7); }
+        .status-chips { display:flex; gap:8px; flex-wrap:wrap; min-width:0; }
+        .status-chip { display:inline-flex; align-items:center; gap:7px; min-height:36px; padding:6px 12px; border-radius:999px; border:1px solid #e2e8f0; background:#fff; color:#475569; font-size:13px; font-weight:700; line-height:1.3; cursor:pointer; transition:background-color .15s,border-color .15s,color .15s; white-space:nowrap; }
+        .status-chip:hover { border-color:#f9a8d4; color:#be185d; }
+        .status-chip:focus-visible { outline:3px solid #db2777; outline-offset:2px; }
+        .status-chip .chip-dot { width:8px; height:8px; border-radius:50%; background:var(--chip-color,#94a3b8); flex-shrink:0; }
+        .status-chip .chip-count { min-width:22px; padding:1px 7px; border-radius:999px; background:#f1f5f9; color:#334155; font-size:12px; font-variant-numeric:tabular-nums; text-align:center; }
+        .status-chip[aria-pressed="true"] { background:#be185d; border-color:#be185d; color:#fff; }
+        .status-chip[aria-pressed="true"] .chip-count { background:rgba(255,255,255,.22); color:#fff; }
+        .status-chip[aria-pressed="true"] .chip-dot { background:#fff; }
+        .list-tools { display:flex; align-items:center; gap:8px; margin-left:auto; }
+        .list-tools select { min-height:36px; border:1px solid #e2e8f0; border-radius:10px; padding:6px 30px 6px 10px; font-size:13px; font-weight:600; color:#334155; background:#fff; cursor:pointer; }
+        .list-tools select:focus-visible { outline:3px solid #db2777; outline-offset:2px; }
+        .list-tools label { font-size:12px; font-weight:700; color:#64748b; }
+        @media (max-width:1024px) {
+            .status-chips-bar { padding:12px 0; background:transparent; border:none; }
+            .status-chips { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; margin:0 -2px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+            .status-chips::-webkit-scrollbar { display:none; }
+            .list-tools { width:100%; }
+            .list-tools { margin-left:0; }
+            .list-tools label { display:none; }
+            .list-tools select { flex:1 1 0; min-width:0; min-height:44px; font-size:15px; }
+            .list-tools #pageSize { flex:0 0 auto; }
+        }
+
+        /* Mobil kartın sol renk şeridi (satır başına <style> yerine CSS değişkeni) */
+        @media (max-width:1024px) { .custom-table tr::before { background: var(--row-accent, #e2e8f0) !important; } }
+
+        .amount-missing-badge { display:inline-flex; align-items:center; gap:5px; color:#92400e; background:#fff7e5; border:1px solid #f3d397; border-radius:7px; padding:3px 8px; font-size:11px; font-weight:800; }
+
+        /* --- Müşteri Ekle penceresi --- */
+        #addModal .add-dialog { border:1px solid #fce7f3; box-shadow:0 25px 60px -15px rgba(131,24,67,.35); }
+        #addModal .add-dialog-header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+        #addModal .add-dialog-header h2 { font-size:24px; font-weight:800; color:#1e293b; line-height:1.3; }
+        #addModal .add-close { width:44px; height:44px; flex-shrink:0; border-radius:50%; border:1px solid #e2e8f0; background:#f1f5f9; color:#64748b; display:grid; place-items:center; transition:background-color .15s,color .15s; }
+        #addModal .add-close:hover { background:#fff1f2; color:#e11d48; }
+        #addModal .add-close:focus-visible, #addModal button:focus-visible { outline:3px solid #be185d; outline-offset:3px; }
+        #addModal #saleFields > label { display:flex; flex-direction:column; gap:6px; font-size:14px; font-weight:700; color:#475569; min-width:0; }
+        #addModal #saleFields .optional { font-weight:500; color:#94a3b8; }
+        #addModal #sale_note { min-height:96px; resize:vertical; }
+        #addModal .add-destination { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:10px; background:#fdf2f8; color:#9d174d; font-size:13px; font-weight:700; }
+        #addModal .add-dialog-footer { display:flex; justify-content:flex-end; gap:12px; margin-top:8px; }
+        #addModal #saleSubmit { min-height:48px; padding:12px 28px; border-radius:14px; background:linear-gradient(90deg,#db2777,#9333ea); box-shadow:0 10px 20px -8px rgba(219,39,119,.5); }
+        #addModal #saleSubmit:disabled { opacity:.6; cursor:wait; }
+        #addModal .add-cancel { min-height:48px; padding:12px 20px; border-radius:14px; background:#f8fafc; color:#64748b; font-weight:700; border:1px solid #e2e8f0; }
+        #saleMessage:not(:empty) { padding:10px 12px; border-radius:10px; background:#fff7ed; color:#9a3412; font-weight:600; }
+
+        /* --- Giriş: şifre göster/gizle --- */
+        .password-toggle { position:absolute; inset-block:0; right:6px; width:48px; display:grid; place-items:center; color:#db2777; border-radius:12px; }
+        .password-toggle:focus-visible { outline:3px solid #f472b6; outline-offset:-3px; }
+
+        /* --- Yeni sürüm bandı --- */
+        #updateBanner { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:250; width:min(560px,calc(100% - 32px)); display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:18px; background:#1e1b2e; color:#fff; box-shadow:0 20px 40px -12px rgba(15,23,42,.45); }
+        #updateBanner[hidden] { display:none; }
+        #updateBanner .update-icon { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:rgba(236,72,153,.2); color:#f9a8d4; flex-shrink:0; }
+        #updateBanner p { margin:0; font-size:14px; line-height:1.5; flex:1; min-width:0; }
+        #updateBanner p span { display:block; font-size:12px; color:#cbd5e1; }
+        #updateBanner a, #updateBanner button { flex-shrink:0; min-height:40px; padding:8px 14px; border-radius:11px; font-size:13px; font-weight:800; }
+        #updateBanner a { background:#ec4899; color:#fff; display:inline-flex; align-items:center; }
+        #updateBanner button { color:#cbd5e1; }
+        @media (max-width:640px) { #updateBanner { bottom:calc(var(--mobile-overlay-clearance) + 8px); flex-wrap:wrap; } #updateBanner a { flex:1; justify-content:center; } }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #fbcfe8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #f472b6; }
+    </style>
+</head>
+<body class="bg-rose-50 selection:bg-pink-200 selection:text-pink-900 pb-[env(safe-area-inset-bottom)]">
+
+    <div id="toast" role="alert" aria-live="assertive" class="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4 z-[300] transition-all duration-500 transform -translate-y-32 opacity-0 border border-slate-700 w-[90%] max-w-sm pointer-events-none">
+        <div class="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 shrink-0">
+            <i class="fas fa-check-circle text-lg"></i>
+        </div>
+        <span id="toastMessage" class="font-bold text-sm tracking-wide flex-1">İşlem Başarılı</span>
+    </div>
+
+    <!-- Şampiyon Animasyonu -->
+    <div id="championOverlay" class="fixed inset-0 z-[110] bg-black/90 flex flex-col items-center justify-center hidden transition-opacity duration-500 backdrop-blur-sm">
+        <div class="text-center animate-[bounce_2s_infinite] relative z-[105]">
+            <div class="text-7xl md:text-9xl mb-6 filter drop-shadow-[0_0_25px_rgba(251,191,36,0.6)]">🏆</div>
+            <h1 class="text-4xl md:text-7xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-pink-200 to-yellow-500 mb-4 tracking-tighter drop-shadow-sm">HOŞGELDİN</h1>
+            <h2 class="text-3xl md:text-6xl font-bold text-white tracking-widest uppercase bg-gradient-to-r from-pink-600/50 to-purple-600/50 px-10 py-4 rounded-3xl border border-white/20 backdrop-blur-md shadow-2xl">ŞAMPİYON!</h2>
+        </div>
+    </div>
+
+    <!-- Giriş Ekranı -->
+    <div id="loginScreen" class="fixed inset-0 z-[60] bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-slate-900 via-purple-900 to-pink-900 overflow-y-auto flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-md space-y-6 relative z-10">
+            <div class="bg-white/10 backdrop-blur-xl border border-white/20 p-8 md:p-10 rounded-[32px] shadow-2xl ring-1 ring-white/10">
+                <div class="text-center mb-8 md:mb-10">
+                    <div class="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-pink-500 to-purple-600 rounded-3xl mx-auto flex items-center justify-center mb-6 shadow-xl shadow-pink-500/20 transform rotate-3 hover:rotate-0 transition-transform duration-300 border-4 border-white/10">
+                        <i class="fas fa-store text-white text-3xl md:text-4xl drop-shadow-md"></i>
+                    </div>
+                    <h1 class="text-3xl md:text-4xl font-extrabold text-white mb-2 leading-tight tracking-tight">Hedef AVM</h1>
+                    <span class="text-pink-200 font-medium text-xs md:text-sm tracking-widest uppercase bg-white/10 px-4 py-1.5 rounded-full inline-block mt-2 border border-white/5">Satış Yönetimi</span>
+                </div>
+                
+                <form id="loginForm" class="space-y-4 md:space-y-5">
+                    <div>
+                        <div class="relative group">
+                            <select id="loginBranch" class="w-full pl-5 pr-12 py-4 bg-white/95 backdrop-blur-sm rounded-2xl text-slate-800 font-bold text-base md:text-lg shadow-lg border-2 border-transparent focus:border-pink-400 focus:ring-0 appearance-none cursor-pointer transition-all h-[56px] md:h-[60px]" required>
+                                <option value="">Şube Yükleniyor...</option>
+                            </select>
+                            <div class="absolute inset-y-0 right-0 flex items-center px-5 pointer-events-none text-pink-600"><i class="fas fa-chevron-down text-lg"></i></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="relative group">
+                            <input type="password" id="loginPassword" autocomplete="current-password" aria-label="Personel şifresi" class="w-full pl-5 pr-14 py-4 bg-white/95 backdrop-blur-sm rounded-2xl text-slate-800 font-bold text-base md:text-lg shadow-lg border-2 border-transparent focus:border-pink-400 focus:ring-0 appearance-none transition-all placeholder-slate-400 h-[56px] md:h-[60px]" placeholder="Personel Şifresi" required>
+                            <button type="button" id="passwordToggle" class="password-toggle" aria-label="Şifreyi göster" aria-pressed="false"><i class="fas fa-eye text-lg" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <button type="submit" id="loginBtn" class="w-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 text-white font-extrabold py-4 rounded-2xl transition-all shadow-lg shadow-pink-500/30 text-base md:text-lg flex items-center justify-center gap-3 group active:scale-95 border border-white/10 h-[56px] md:h-[60px] mt-4">
+                        <span>Sisteme Gir</span><i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                    </button>
+                </form>
+                <div id="loginProgress" class="hidden mt-5 rounded-2xl bg-white/10 border border-white/20 p-4 text-white text-center" role="status" aria-live="polite"><i class="fas fa-spinner fa-spin text-2xl mb-2" aria-hidden="true"></i><p id="loginProgressText">Giriş yapılıyor...</p><p class="text-xs text-white/70 mt-2">Lütfen bekleyin; bağlantı kurulunca panel açılacak.</p></div>
+                <p id="loginError" class="mt-6 p-4 bg-red-500/20 border border-red-500/50 rounded-2xl text-red-100 text-center text-sm font-medium hidden backdrop-blur-sm"></p>
+            </div>
+
+            <div id="loginLeaderboard" class="bg-black/30 backdrop-blur-md border border-white/10 p-6 rounded-[32px] w-full shadow-2xl">
+                <h3 class="text-pink-200 text-xs font-bold uppercase tracking-widest mb-4 text-center border-b border-white/10 pb-3 flex items-center justify-center gap-2"><i class="fas fa-trophy text-yellow-400 text-base"></i> Ayın Ciro Şampiyonları</h3>
+                <div class="space-y-2" id="leaderboardList"><p class="text-center text-white/70 text-sm"><i class="fas fa-spinner fa-spin"></i> İlk 3 hazırlanıyor...</p></div>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="addModal" class="hidden fixed inset-0 z-[80] bg-slate-900/60 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="addSaleTitle">
+      <div class="add-dialog max-w-2xl mx-auto bg-white rounded-3xl p-6 md:p-8 my-8">
+        <div class="add-dialog-header">
+          <div>
+            <h2 id="addSaleTitle">Müşteri Ekle</h2>
+            <p class="text-sm text-slate-500 mt-1">Yalnızca satış yapılan müşteriler eklenir. Müşteri no ve tutar isteğe bağlıdır.</p>
+          </div>
+          <button type="button" class="add-close" onclick="closeAddSale()" aria-label="Pencereyi kapat"><i class="fas fa-times text-lg" aria-hidden="true"></i></button>
+        </div>
+        <p class="mt-4 mb-5"><span id="addSaleDestination" class="add-destination"></span></p>
+        <form id="addSaleForm"><fieldset id="saleFields" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label>Şube<input id="sale_branch" class="modern-input" readonly required></label>
+        <label>Kayıt Ayı<input id="sale_month" type="month" class="modern-input" required></label>
+        <label>Satış Tarihi<input id="sale_date" type="datetime-local" class="modern-input" required></label>
+        <label>Ad Soyad<input id="sale_name" class="modern-input" autocomplete="off" required></label>
+        <label>Telefon<input id="sale_contact" type="tel" inputmode="tel" placeholder="05xx xxx xx xx" class="modern-input" autocomplete="off" required></label>
+        <label><span>Müşteri No <span class="optional">(isteğe bağlı)</span></span><input id="sale_customerNo" class="modern-input" autocomplete="off"></label>
+        <label><span>Satış Tutarı (₺) <span class="optional">(isteğe bağlı)</span></span><input id="sale_amount" type="number" inputmode="decimal" min="0.01" step="0.01" class="modern-input"></label>
+        <label>Kategori<select id="sale_category" class="modern-input" required></select></label>
+        <label>Kaynak<select id="sale_media" class="modern-input" required></select></label>
+        <label class="md:col-span-2">Ürün<input id="sale_product" class="modern-input" required></label>
+        <label class="md:col-span-2">Görüşme Notu<textarea id="sale_note" class="modern-input" required></textarea></label>
+        </fieldset>
+        <p id="saleMessage" role="status" aria-live="polite" class="text-sm mt-4 mb-3"></p>
+        <div class="add-dialog-footer">
+          <button type="button" class="add-cancel" onclick="closeAddSale()">Vazgeç</button>
+          <button id="saleSubmit" type="submit" class="text-white font-bold">Satışı Kaydet</button>
+        </div></form>
+      </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainApp" class="hidden w-full max-w-[1400px] mx-auto p-3 sm:p-6 md:p-8 lg:p-10 pb-32">
+        <header class="flex flex-col xl:flex-row justify-between items-start gap-4 md:gap-6 mb-6 md:mb-10 w-full">
+            <div class="flex items-center gap-4 md:gap-5 w-full xl:w-auto bg-white/80 p-4 md:p-5 rounded-[24px] xl:bg-transparent shadow-sm xl:shadow-none border border-pink-100 xl:border-none backdrop-blur-sm">
+                <div class="w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-pink-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg shadow-pink-200 text-white text-xl md:text-2xl shrink-0 hidden sm:flex transform rotate-3 hover:rotate-0 transition-transform">
+                    <i class="fas fa-store"></i>
+                </div>
+                <div class="flex-1 w-full">
+                    <div class="flex items-center gap-2 md:gap-3 flex-wrap">
+                        <h1 class="text-xl md:text-3xl font-extrabold text-slate-800 tracking-tight" id="headerTitle">PANEL</h1>
+                        <div id="championBadge" class="hidden items-center gap-1.5 bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 text-yellow-900 px-3 py-1 md:px-4 md:py-1.5 rounded-full text-[10px] md:text-xs font-bold shadow-lg shadow-yellow-200/50 border border-white animate-pulse">
+                            <i class="fas fa-crown crown-icon text-sm"></i> <span class="hidden md:inline">AYIN CİRO 1.Sİ</span><span class="md:hidden">LİDER</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 mt-2 w-full">
+                        <span id="networkStatusBadge" class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-2.5 py-1 md:px-3 rounded-full font-bold text-[10px] md:text-xs border border-emerald-100 shadow-sm transition-colors duration-300">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Çevrimiçi
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex-1 w-full xl:w-auto mt-2 xl:mt-0">
+                <div class="panel-metrics grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+                    <div class="panel-daily-target bg-white/80 p-3 rounded-2xl border border-pink-100 shadow-sm flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0"><i class="fas fa-bullseye text-sm"></i></div>
+                                <div class="panel-metric-label text-[10px] md:text-xs uppercase font-bold text-pink-500 tracking-wider">Bugün Arama Hedefi</div>
+                            </div>
+                            <div class="text-sm md:text-base font-extrabold text-slate-800" id="metricDailyCalls">0 / 60</div>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+                            <div id="metricDailyProgressBar" class="bg-gradient-to-r from-pink-500 to-rose-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div class="text-[10px] text-slate-400 font-semibold mt-1 flex justify-between">
+                            <span id="metricDailyPct">%0 tamamlandı</span>
+                            <span id="metricDailyStatus" class="font-bold text-pink-600">Hedefe 60 kaldı</span>
+                        </div>
+                    </div>
+                    <div class="bg-white/80 p-3 rounded-2xl border border-purple-100 shadow-sm flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-purple-100 text-purple-500 flex items-center justify-center shrink-0 hidden sm:flex"><i class="fas fa-wallet text-lg"></i></div>
+                        <div>
+                            <div class="panel-metric-label text-[10px] md:text-xs uppercase font-bold text-purple-400 tracking-wider">Bu Ay Ciro</div>
+                            <div class="text-base md:text-lg font-extrabold text-slate-800" id="metricMonthRevenue">0 ₺</div>
+                        </div>
+                    </div>
+                    <div class="bg-white/80 p-3 rounded-2xl border border-emerald-100 shadow-sm flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-500 flex items-center justify-center shrink-0 hidden sm:flex"><i class="fas fa-chart-pie text-lg"></i></div>
+                        <div>
+                            <div class="panel-metric-label text-[10px] md:text-xs uppercase font-bold text-emerald-500 tracking-wider">Dönüşüm (Satış)</div>
+                            <div class="panel-conversion-values flex items-baseline gap-2">
+                                <div class="text-base md:text-lg font-extrabold text-slate-800" id="metricConversion">%0</div>
+                                <div class="text-[10px] text-slate-400 font-semibold" id="metricConversionDetail">0 / 0 Müşteri</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-header-actions flex justify-end gap-3 mt-4 w-full">
+                    <button onclick="refreshData(false, true)" class="w-full sm:w-auto px-6 py-3 rounded-2xl font-bold bg-white text-slate-600 shadow-sm border border-slate-200 text-sm hover:bg-pink-50 hover:text-pink-600 hover:border-pink-200 transition flex justify-center items-center gap-2 group active:scale-95">
+                        <i class="fas fa-sync-alt group-hover:rotate-180 transition-transform duration-500"></i> 
+                        <span>Yenile</span><span id="lastTime" class="text-[10px] md:text-xs font-normal text-slate-400 ml-2 bg-slate-50 px-2 py-0.5 rounded-lg">--:--</span>
+                    </button>
+                    <button onclick="logout()" class="w-full sm:w-auto px-6 py-3 rounded-2xl font-bold bg-white text-red-500 shadow-sm border border-red-100 text-sm hover:bg-red-50 hover:border-red-200 transition flex justify-center items-center gap-2 group active:scale-95">
+                        <i class="fas fa-sign-out-alt"></i> Çıkış
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- BİLDİRİM ALANI -->
+        <div class="space-y-4 mb-6">
+            <div id="uncalledNotification" class="hidden">
+                <div class="call-alert-layout">
+                    <div class="call-alert-number" aria-hidden="true">
+                        <strong id="uncalledCount">0</strong><span>Aranmadı</span>
+                    </div>
+                    <div class="call-alert-copy">
+                        <h4><i class="fas fa-phone-slash" aria-hidden="true"></i><span id="uncalledMessage" role="status" aria-live="polite" aria-atomic="true">Aranmayı bekleyen müşteriler</span></h4>
+                        <p><span class="call-alert-scope">Seçili şube ve ay</span>Listeyi açıp aramalarınızı tamamlayabilirsiniz.</p>
+                    </div>
+                    <button type="button" onclick="filterUncalled()" class="call-alert-button" aria-label="Aranmayan müşterileri listele">
+                        <i class="fas fa-list-ul" aria-hidden="true"></i> Listele
+                    </button>
+                </div>
+            </div>
+
+            <!-- EKSİK BİLGİ BİLDİRİMİ -->
+            <div id="missingInfoNotification" class="hidden bg-gradient-to-br from-amber-400 to-orange-500 rounded-[20px] md:rounded-[28px] p-[2px] shadow-lg shadow-orange-500/20 transform hover:scale-[1.01] transition-transform">
+                <div class="bg-white/95 backdrop-blur-xl rounded-[18px] md:rounded-[26px] p-4 md:p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4 md:gap-5">
+                    <div class="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0 border border-orange-200 shadow-sm">
+                        <i class="fas fa-exclamation-triangle fa-lg animate-pulse"></i>
+                    </div>
+                    <div class="flex-1 text-center sm:text-left">
+                        <h4 class="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-orange-600 text-base md:text-lg tracking-tight">Eksik Bilgili Satışlar Tespit Edildi!</h4>
+                        <p class="text-slate-500 text-xs md:text-sm mt-1 font-medium" id="missingInfoMessage">...</p>
+                    </div>
+                    <button onclick="filterMissingInfo()" class="w-full sm:w-auto px-5 py-3 bg-orange-500 text-white text-xs md:text-sm font-bold rounded-xl hover:bg-orange-600 shadow-md transition flex items-center justify-center gap-2 active:scale-95">
+                        <i class="fas fa-list-ul"></i> Eksikleri Listele
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="customerList" class="crm-list glass-card flex flex-col overflow-hidden min-h-[500px]">
+            <div class="crm-toolbar p-5 md:p-8 border-b border-pink-100 bg-white/60 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
+                
+                <div class="crm-heading w-full xl:w-auto flex items-center justify-between xl:justify-start gap-4">
+                    <div class="hidden md:block">
+                        <h3 class="font-bold text-slate-800 text-lg md:text-xl flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-100 to-purple-100 text-pink-600 flex items-center justify-center text-lg shadow-sm border border-pink-50"><i class="fas fa-users"></i></span>
+                            Müşteri Listesi
+                        </h3>
+                        <p class="text-sm text-slate-400 font-medium mt-1 ml-14">Güncel aramalar</p>
+                    </div>
+                </div>
+                
+                <div class="crm-filters mobile-filter-grid lg:flex gap-3 w-full xl:w-auto">
+                    <div class="crm-filter-search relative w-full lg:w-64 order-1">
+                        <input type="text" id="searchInput" oninput="handleSearch()" placeholder="İsim veya Telefon..." class="modern-input pl-11 pr-4">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-pink-400"></i>
+                    </div>
+
+                    <div class="crm-filter-month relative w-full lg:w-40 order-2">
+                        <input type="month" id="monthFilter" onchange="refreshData(false, true)" class="modern-input pl-10 pr-2 text-sm">
+                        <i class="fas fa-calendar absolute left-4 top-1/2 -translate-y-1/2 text-pink-400"></i>
+                    </div>
+
+                    <div class="crm-filter-status relative w-full lg:w-48 order-3">
+                        <select id="filterStatus" onchange="currentPage = 1; activeFilterMode = 'default'; renderTable()" class="modern-input pl-4 pr-10 cursor-pointer text-sm">
+                            <option value="">Tüm Durumlar</option>
+                            <option value="aranmadı">🔴 Aranmadı</option>
+                            <option value="arandı">🟡 Arandı</option>
+                            <option disabled>──────────</option>
+                            <option value="satışa döndü">🟢 Satışa Döndü</option>
+                            <option value="gelecek">🔵 Mağazaya Gelecek</option>
+                            <option value="tekrar">🟣 Tekrar Aranacak</option>
+                            <option value="olumsuz">⚪ Olumsuz</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-pink-500"><i class="fas fa-filter text-xs"></i></div>
+                    </div>
+
+                    <button onclick="resetFilters()" class="crm-reset w-full lg:w-auto px-4 py-3 bg-white border border-slate-200 rounded-[16px] text-slate-500 hover:text-pink-600 hover:border-pink-300 hover:bg-pink-50 transition shadow-sm flex items-center justify-center gap-2 group whitespace-nowrap font-bold text-sm h-[52px] order-4" title="Sıfırla">
+                        <i class="fas fa-undo group-hover:rotate-180 transition-transform duration-500"></i> <span class="md:hidden lg:inline">Sıfırla</span>
+                    </button>
+
+                    <button type="button" onclick="openAddSale()" class="crm-add px-4 py-3 bg-pink-600 text-white rounded-2xl font-bold whitespace-nowrap">+ Müşteri Ekle</button>
+                    <button onclick="exportToExcel()" class="crm-export w-full lg:w-auto px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-[16px] text-emerald-600 hover:text-white hover:bg-emerald-500 transition shadow-sm flex items-center justify-center gap-2 group whitespace-nowrap font-bold text-sm h-[52px] order-5" title="Excel İndir">
+                        <i class="fas fa-file-excel group-hover:scale-110 transition-transform duration-300"></i> <span class="md:hidden lg:inline">Excel</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="status-chips-bar">
+                <div id="statusChips" class="status-chips" role="toolbar" aria-label="Duruma göre hızlı filtre"></div>
+                <div class="list-tools">
+                    <label for="sortOrder">Sırala</label>
+                    <select id="sortOrder" aria-label="Listeyi sırala" onchange="currentPage = 1; savePreference('sortOrder', this.value); renderTable()">
+                        <option value="default">Varsayılan</option>
+                        <option value="newest">En yeni yönlendirme</option>
+                        <option value="oldest">En eski yönlendirme</option>
+                        <option value="uncalledFirst">Önce aranmayanlar</option>
+                        <option value="callbackFirst">Önce tekrar aranacaklar</option>
+                        <option value="lastUpdated">Son işlem yapılan</option>
+                        <option value="name">Ada göre (A–Z)</option>
+                    </select>
+                    <select id="pageSize" aria-label="Sayfa başına kayıt" onchange="rowsPerPage = Number(this.value) || 10; currentPage = 1; savePreference('pageSize', this.value); renderTable()">
+                        <option value="10">10 / sayfa</option>
+                        <option value="25">25 / sayfa</option>
+                        <option value="50">50 / sayfa</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="crm-records flex-1 p-0 overflow-x-auto bg-[#fafafa] lg:bg-white/40 pb-4">
+                <table class="custom-table w-full">
+                    <thead>
+                        <tr>
+                            <th class="pl-8 text-left">Müşteri Bilgisi</th>
+                            <th class="text-left">İletişim</th>
+                            <th class="text-left">Ürün & Kategori</th>
+                            <th class="text-left">Durum & Sonuç</th>
+                            <th class="text-left">Satış Tutarı</th>
+                            <th class="text-right pr-8">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody id="crmTableBody">
+                        <tr><td colspan="6" class="text-center py-20 text-slate-400 font-medium"><i class="fas fa-spinner fa-spin text-2xl mb-2 text-pink-400"></i><br>Veriler Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="crm-pagination p-4 md:p-6 border-t border-pink-100 bg-white flex flex-col sm:flex-row justify-between items-center gap-4">
+                <span class="text-xs font-bold text-slate-500 bg-slate-50 px-4 py-2 rounded-xl border border-slate-200 shadow-sm order-2 sm:order-1" id="recordCountInfo">0 kayıt bulundu</span>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-center order-1 sm:order-2">
+                    <button onclick="changePage(-1)" id="btnPrev" class="px-5 py-3 bg-white border border-slate-200 rounded-xl text-slate-600 hover:bg-pink-50 hover:text-pink-600 hover:border-pink-200 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-bold shadow-sm" disabled><i class="fas fa-chevron-left text-[10px]"></i> Önceki</button>
+                    <span id="pageInfo" class="text-sm font-bold bg-white border border-slate-200 px-5 py-3 rounded-xl text-slate-700 min-w-[90px] text-center shadow-sm">1 / 1</span>
+                    <button onclick="changePage(1)" id="btnNext" class="px-5 py-3 bg-white border border-slate-200 rounded-xl text-slate-600 hover:bg-pink-50 hover:text-pink-600 hover:border-pink-200 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm font-bold shadow-sm" disabled>Sonraki <i class="fas fa-chevron-right text-[10px]"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MEVCUT DÜZENLEME MODALI (BEYAZ TEMA) -->
+    <div id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" class="fixed inset-0 modal-overlay z-[70] hidden overflow-hidden flex justify-center p-0 md:p-4 bg-black/40 backdrop-blur-sm transition-all duration-300">
+        <div class="edit-dialog modal-content-wrapper bg-white w-full max-w-3xl shadow-2xl relative flex flex-col transition-all transform duration-300 translate-y-full md:rounded-[28px]">
+            
+            <div class="edit-dialog-header px-5 md:px-8 py-5 md:py-6 border-b border-pink-100 flex justify-between items-center z-20 bg-white">
+                <div>
+                    <h3 id="editModalTitle" tabindex="-1" class="edit-dialog-title font-extrabold text-slate-800">Kayıt Düzenle</h3>
+                    <p class="edit-dialog-subtitle font-medium">Müşteri geçmişini inceleyin, kaydı güncelleyin.</p>
+                </div>
+                <button type="button" onclick="closeEditModal()" aria-label="Pencereyi Kapat" class="edit-dialog-close w-10 h-10 rounded-full bg-slate-100 text-slate-500 hover:bg-red-50 hover:text-red-500 transition flex items-center justify-center border border-slate-200 shadow-sm active:scale-90">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
+            </div>
+            
+            <div id="editModalScroll" class="flex-1 overflow-y-auto p-5 md:p-8 bg-[#fff5f7] pb-24 md:pb-8">
+                <form id="editForm" class="edit-form">
+                    <input type="hidden" id="m_rowIndex"><input type="hidden" id="m_sheetName">
+
+                    <section id="customerHistory" aria-label="Müşteri geçmişi" class="hidden customer-history"></section>
+
+                    <div class="edit-branch-summary bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl border border-pink-100 shadow-sm grid grid-cols-2 gap-4 md:gap-6 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-pink-100 to-transparent opacity-50 rounded-bl-full pointer-events-none"></div>
+                        <div>
+                            <label for="m_branch" class="text-[10px] md:text-xs uppercase font-bold text-pink-400 block mb-1 tracking-wider">Şube</label>
+                            <input type="text" id="m_branch" class="w-full bg-transparent font-bold text-slate-700 text-sm focus:outline-none" readonly>
+                        </div>
+                        <div>
+                            <label for="m_date" class="text-[10px] md:text-xs uppercase font-bold text-pink-400 block mb-1 tracking-wider">Tarih</label>
+                            <input type="text" id="m_date" class="w-full bg-transparent font-bold text-slate-700 text-sm focus:outline-none" readonly>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="text-[11px] md:text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 md:mb-4 pl-1 flex items-center gap-2">
+                            <i class="fas fa-user-circle text-pink-300 text-sm"></i> Müşteri Bilgileri
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+                            <div>
+                                <label for="m_customerNo" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">
+                                    Müşteri No <span id="customerNoRequiredBadge" class="text-rose-500 font-extrabold text-[11px] hidden">* (Satışta Zorunlu)</span>
+                                </label>
+                                <input type="text" id="m_customerNo" class="modern-input" placeholder="Opsiyonel">
+                            </div>
+                            <div>
+                                <label for="m_name" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">Ad Soyad</label>
+                                <input type="text" id="m_name" class="modern-input">
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <label for="m_contact" class="text-xs md:text-sm font-bold text-slate-600 block">Telefon</label>
+                                    <a id="m_whatsappBtn" href="#" target="_blank" class="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition"><i class="fab fa-whatsapp text-sm"></i> WhatsApp</a>
+                                </div>
+                                <input type="text" id="m_contact" class="modern-input">
+                            </div>
+                            <div>
+                                <label for="m_category" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">Kategori</label>
+                                <select id="m_category" class="modern-input">
+                                    <option value="">Seçiniz...</option>
+                                    <option value="LİMİT ÖĞREN">LİMİT ÖĞREN</option>
+                                    <option value="Mobilya">Mobilya</option>
+                                    <option value="Baza+Yatak+Başlık">Baza+Yatak+Başlık</option>
+                                    <option value="Bebek ve Çocuk">Bebek ve Çocuk</option>
+                                    <option value="Beyaz Eşya">Beyaz Eşya</option>
+                                    <option value="Elektrikli Ev Aletleri">Elektrikli Ev Aletleri</option>
+                                    <option value="Elektrikli-Benzinli Araç">Elektrikli-Benzinli Araç</option>
+                                    <option value="Elektronik">Elektronik</option>
+                                    <option value="Ev Dekorasyonu">Ev Dekorasyonu</option>
+                                    <option value="Halı">Halı</option>
+                                    <option value="Kişisel Aksesuar">Kişisel Aksesuar</option>
+                                    <option value="Mobilya Aksesuarı">Mobilya Aksesuarı</option>
+                                    <option value="Tekstil">Tekstil</option>
+                                    <option value="Züccaciye">Züccaciye</option>
+                                    <option value="Ayakkabı">Ayakkabı</option>
+                                    <option value="GENEL ÜRÜN BİLGİSİ">GENEL ÜRÜN BİLGİSİ</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="m_product" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">Ürün</label>
+                                <input type="text" id="m_product" class="modern-input">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-t-2 border-dashed border-pink-200"></div>
+
+                    <div>
+                        <h4 class="text-[11px] md:text-xs font-bold text-pink-600 uppercase tracking-wider mb-3 md:mb-4 pl-1 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-pink-100 flex items-center justify-center text-pink-600 text-xs"><i class="fas fa-phone-alt"></i></span> 
+                            Arama Sonucu
+                        </h4>
+                        <div class="space-y-4 md:space-y-5">
+                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-pink-100 shadow-sm transition-all hover:border-pink-300 hover:shadow-md group" id="step1box">
+                                <label for="m_status" class="text-xs md:text-sm font-bold text-slate-700 mb-2 md:mb-3 block group-hover:text-pink-600 transition-colors">1. Aranma Durumu</label>
+                                <select id="m_status" class="modern-input font-bold text-slate-700">
+                                    <option value="" selected>Seçiniz...</option>
+                                    <option value="aranmadı">🔴 Aranmadı</option>
+                                    <option value="arandı">🟢 Arandı</option>
+                                </select>
+                            </div>
+                            
+                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm transition-all" id="step2box">
+                                <label for="m_result" class="text-xs md:text-sm font-bold text-slate-700 mb-2 md:mb-3 block">2. Görüşme Sonucu</label>
+                                <select id="m_result" class="modern-input" disabled>
+                                    <option value="" selected>Seçiniz...</option>
+                                    <option value="Müşteri Mağazaya Gelecek">Müşteri Mağazaya Gelecek</option>
+                                    <option value="Bilgi verildi, olumsuz">Bilgi verildi, olumsuz</option>
+                                    <option value="Satışa Döndü">Satışa Döndü</option>
+                                    <option value="Tekrar Aranacak">Tekrar Aranacak</option>
+                                </select>
+                            </div>
+                            
+                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm transition-all" id="step3box">
+                                <label for="m_note" class="text-xs md:text-sm font-bold text-slate-700 mb-2 md:mb-3 block">3. Personel Notu <span id="noteRequiredBadge" class="text-rose-500 hidden">(Zorunlu)</span></label>
+                                <textarea id="m_note" class="modern-input resize-none overflow-hidden min-h-[80px]" placeholder="Detay ekle..." oninput="autoResize(this)" disabled></textarea>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-3 pt-2 border-t border-slate-100">
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase w-full mb-0.5"><i class="fas fa-bolt text-amber-500 mr-1"></i> Hızlı Not Şablonları:</span>
+                                    <button type="button" onclick="appendQuickNote('Meşgule Attı')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Meşgule Attı</button>
+                                    <button type="button" onclick="appendQuickNote('Cevap Vermedi')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Cevap Vermedi</button>
+                                    <button type="button" onclick="appendQuickNote('Fiyat Yüksek Buldu')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Fiyat Yüksek Buldu</button>
+                                    <button type="button" onclick="appendQuickNote('Eşiyle Danışacak')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Eşiyle Danışacak</button>
+                                    <button type="button" onclick="appendQuickNote('Limit Yetersiz')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Limit Yetersiz</button>
+                                    <button type="button" onclick="appendQuickNote('Maaş Günü Arayın')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Maaş Günü Arayın</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-emerald-50 to-[#ebfef5] p-5 md:p-6 rounded-2xl md:rounded-3xl border border-emerald-100 shadow-sm transition-all relative overflow-hidden" id="step4box">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-100 rounded-bl-full opacity-40 pointer-events-none"></div>
+                        <h4 class="text-xs md:text-sm font-bold text-emerald-800 mb-3 md:mb-4 flex items-center gap-2 relative z-10">
+                            <span class="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm"><i class="fas fa-cash-register"></i></span>
+                            Satış Onayı
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 relative z-10">
+                            <div>
+                                <label for="m_isOrder" class="text-[10px] md:text-xs font-bold text-emerald-700/70 mb-1.5 block uppercase tracking-wide">Sipariş Durumu</label>
+                                <select id="m_isOrder" class="modern-input border-emerald-300 focus:ring-emerald-400 focus:border-emerald-400 font-bold" onchange="toggleAmount()" disabled>
+                                    <option value="" selected>Seçiniz...</option>
+                                    <option value="Hayır">Hayır</option>
+                                    <option value="Evet">Evet, Satış Yapıldı</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="m_amount" class="text-[10px] md:text-xs font-bold text-emerald-700/70 mb-1.5 block uppercase tracking-wide">Toplam Tutar <span id="amountRequiredBadge" class="text-rose-500 hidden">* Zorunlu</span></label>
+                                <div class="relative">
+                                    <input type="number" id="m_amount" min="0.01" step="0.01" class="modern-input border-emerald-300 pl-10 focus:ring-emerald-400 focus:border-emerald-400 font-black text-emerald-800 text-lg" placeholder="0" disabled>
+                                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500 font-bold text-lg">₺</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="edit-dialog-footer border-t border-pink-100 bg-white z-20 shadow-[0_-10px_20px_rgba(0,0,0,0.05)]">
+                <button type="button" onclick="closeEditModal()" class="edit-dialog-cancel rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-100 bg-slate-50 transition border border-transparent hover:border-slate-200 active:scale-95">Vazgeç</button>
+                <button type="submit" form="editForm" id="updateBtn" class="w-full md:w-auto px-10 py-4 md:py-3.5 rounded-xl text-sm font-bold bg-gradient-to-r from-pink-600 to-purple-600 text-white hover:from-pink-500 hover:to-purple-500 shadow-lg shadow-pink-500/30 transition active:scale-95 flex justify-center items-center gap-2 order-1 md:order-2">
+                    <i class="fas fa-save"></i> Kaydet
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- YENİ SÜRÜM BANDI -->
+    <div id="updateBanner" role="status" aria-live="polite" hidden>
+        <div class="update-icon" aria-hidden="true"><i class="fas fa-rocket"></i></div>
+        <p><strong>Panelin yeni sürümü yayınlandı.</strong><span>Kaydedilmemiş işiniz yoksa yeni sürümü açın.</span></p>
+        <a id="updateBannerLink" href="#" target="_top" rel="noopener" onclick="return openNewVersion(event)">Yeni sürümü aç</a>
+        <button type="button" onclick="dismissUpdateBanner()" aria-label="Bildirimi kapat">Sonra</button>
+    </div>
+
+    <!-- MÜKERRER SATIŞ UYARI MODALI -->
+    <div id="duplicateWarningModal" role="dialog" aria-modal="true" aria-label="Mükerrer satış kontrolü" class="fixed inset-0 z-[90] hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-amber-200 overflow-hidden transform transition-all p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-2xl shadow-inner border border-amber-200">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-slate-800 text-lg sm:text-xl">Mükerrer Satış Uyarısı</h3>
+                    <p class="text-xs text-amber-600 font-bold uppercase tracking-wider mt-0.5">Aynı ay · Aynı müşteri · Aynı tutar</p>
+                </div>
+            </div>
+
+            <div class="bg-amber-50/90 rounded-2xl p-4 border border-amber-200/80 mb-6">
+                <p class="text-sm font-bold text-slate-800 leading-relaxed" id="duplicateWarningText">
+                    Bu müşterinin aynı ayda aynı tutarda satışı var. Bu yeni bir satış mı, yoksa aynı satış tekrar mı işleniyor?
+                </p>
+                <p id="duplicateWarningCustomer" class="text-xs text-slate-600 font-semibold mt-2 break-words"></p>
+                <div class="mt-3 pt-3 border-t border-amber-200/70 text-xs font-semibold text-slate-600 space-y-1" id="duplicateWarningDetails">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">Mevcut Satış Tutarı:</span>
+                        <span id="duplicateWarningAmount" class="text-base font-extrabold text-emerald-600">0 ₺</span>
+                    </div>
+                    <div class="flex justify-between items-center" id="duplicateWarningDateRow">
+                        <span class="text-slate-500">Kayıt Tarihi:</span>
+                        <span id="duplicateWarningDate" class="font-bold text-slate-700">-</span>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-amber-200/70 text-[11px] text-slate-600 leading-relaxed bg-white/60 p-2.5 rounded-xl">
+                    📌 <strong>Ne Yapmalısınız?</strong><br>
+                    • <strong>Aynı satışsa:</strong> “Aynı satış, vazgeç” seçin. Yeni satış kaydedilmez, forma dönersiniz.<br>
+                    • <strong>Ayrı bir satış yapıldıysa:</strong> “Yeni satış, devam et” seçerek kaydı onaylayın.
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="closeDuplicateWarning(false)" class="w-full py-3 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold rounded-2xl transition active:scale-95 border border-slate-200 text-center flex flex-col items-center justify-center gap-0.5">
+                    <span class="text-sm">Aynı satış, vazgeç</span>
+                    <span class="text-[10px] text-slate-500 font-medium">Forma dön</span>
+                </button>
+                <button type="button" onclick="closeDuplicateWarning(true)" class="w-full py-3 px-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold rounded-2xl shadow-lg shadow-amber-500/25 transition active:scale-95 text-center flex flex-col items-center justify-center gap-0.5">
+                    <span class="text-sm">Yeni satış, devam et</span>
+                    <span class="text-[10px] text-amber-100 font-medium">Ayrı satışı onayla</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://script.google.com/macros/s/AKfycbwQ7j5NSTaojKhdVKPehsYKqZSCljBBzvywmCf8S7ZXSAYjz3OsXUOMG-9NnMZdRzht/exec';
+        // Dağıtım betiği (npm run deploy / GitHub Actions) bu değeri sürüm kimliğiyle değiştirir.
+        const APP_VERSION = '__APP_VERSION__';
+        
+        const FALLBACK_BRANCHES = [
+            'İnegöl Şubesi', 'Paşabahçe Şubesi', 'Çekmeköy Şubesi',
+            'İzmit Şubesi', 'Gölcük Şubesi', 'Körfez Şubesi',
+            'Derince Şubesi', 'Sultanbeyli Şubesi', 'Yenidoğan Şubesi',
+            'Kavacık Şubesi', 'Çayırova Şubesi', 'Gebze Şubesi', 'Düzce Şubesi'
+        ];
+
+        const CATEGORIES = [
+            'LİMİT ÖĞREN', 'Mobilya', 'Baza+Yatak+Başlık', 'Bebek ve Çocuk', 'Beyaz Eşya',
+            'Elektrikli Ev Aletleri', 'Elektrikli-Benzinli Araç', 'Elektronik', 'Ev Dekorasyonu',
+            'Halı', 'Kişisel Aksesuar', 'Mobilya Aksesuarı', 'Tekstil', 'Züccaciye', 'Ayakkabı', 'GENEL ÜRÜN BİLGİSİ'
+        ];
+
+        const MEDIAS = ['Instagram', 'Whatsapp', 'Facebook', 'Çağrı', 'Web Sitesi Form', 'SMS LİNK'];
+
+        const parseCurrency = (val) => {
+          if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+          let text = String(val == null ? '' : val).trim().replace(/^'/,'').replace(/TRY|TL|₺/gi,'').replace(/\s/g,'');
+          if (!/^[+-]?\d[\d.,]*$/.test(text)) return 0;
+          const sign = text[0] === '-' ? -1 : 1;
+          text = text.replace(/^[+-]/,'');
+          const dot = text.lastIndexOf('.'), comma = text.lastIndexOf(',');
+          if (dot >= 0 && comma >= 0) {
+            const decimal = dot > comma ? '.' : ',';
+            const group = decimal === '.' ? ',' : '.';
+            const parts = text.split(decimal);
+            if (parts.length !== 2 || !/^\d{1,2}$/.test(parts[1])) return 0;
+            const groups = parts[0].split(group);
+            if (groups.length > 1 && (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(value=>!/^\d{3}$/.test(value)))) return 0;
+            text = groups.join('') + '.' + parts[1];
+          } else if (dot >= 0 || comma >= 0) {
+            const parts = text.split(dot >= 0 ? '.' : ',');
+            if (parts.length > 1 && /^\d{1,3}$/.test(parts[0]) && parts.slice(1).every(value=>/^\d{3}$/.test(value))) text = parts.join('');
+            else if (parts.length === 2 && /^\d+$/.test(parts[0]) && /^\d{1,2}$/.test(parts[1])) text = parts.join('.');
+            else return 0;
+          }
+          const amount = sign * Number(text);
+          return Number.isFinite(amount) ? amount : 0;
+        };
+
+        const getRevenue = (item) => {
+            if (item.amount != null && String(item.amount).trim() !== '') return item.amount;
+            if (item.revenue != null && String(item.revenue).trim() !== '') return item.revenue;
+            return 0;
+        };
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag] || tag));
+        }
+
+        function parseDateTR(str) {
+            if(!str) return new Date(0);
+            const strClean = str.toString().trim();
+            const [datePart] = strClean.split(' ');
+            if(!datePart) return new Date(0);
+            
+            if (datePart.includes('.')) {
+                const parts = datePart.split('.');
+                if(parts.length === 3) return new Date(parts[2], parts[1] - 1, parts[0]);
+            } else if (datePart.includes('/')) {
+                const parts = datePart.split('/');
+                if(parts.length === 3) return new Date(parts[2], parts[1] - 1, parts[0]);
+            }
+            
+            const fallback = new Date(strClean);
+            return isNaN(fallback.getTime()) ? new Date(0) : fallback;
+        }
+
+        function normalizeSearchText(str) {
+            if (!str) return "";
+            return str.toString().toLocaleLowerCase('tr-TR')
+                .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
+                .replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c')
+                .replace(/i̇/g, 'i');
+        }
+
+        function getWhatsAppUrl(contact, name, product, category) {
+            if (!contact) return '#';
+            let digits = String(contact).replace(/\D/g, '');
+            if (digits.startsWith('90') && digits.length === 12) {
+                // already has 90
+            } else if (digits.startsWith('0') && digits.length === 11) {
+                digits = '90' + digits.substring(1);
+            } else if (digits.length === 10) {
+                digits = '90' + digits;
+            }
+            const cleanName = String(name == null ? '' : name).trim() || 'Müşterimiz';
+            const prod = String(product == null ? '' : product).trim() || String(category == null ? '' : category).trim() || 'ürünlerimiz';
+            const msg = `Merhaba ${cleanName}, Hedef AVM'den arıyorum. İlgilendiğiniz ${prod} hakkında kampanyalı fiyat ve elden senetli taksit imkanlarımızla ilgili bilgi vermek için ulaşıyorum. Size nasıl yardımcı olabilirim?`;
+            return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+        }
+
+        function requiresStaffNote(result) {
+            return String(result || '').trim() !== '';
+        }
+
+        function hasCallbackNote(note) {
+            const normalized = String(note || '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+            return /(^|[^a-z])(acmiyor|acmiyo|acmadi|mesgule atti|mesgule atiyor|mesgul|cevap vermedi|cevap vermiyor|cevap vermiyo|yanit vermedi|yanit vermiyor|ulasilamadi)(?=$|[^a-z])/.test(normalized);
+        }
+
+        function applyCallbackNoteToForm() {
+            const status = document.getElementById('m_status');
+            const note = document.getElementById('m_note');
+            if (status.value !== 'arandı' || !hasCallbackNote(note.value)) return;
+            document.getElementById('m_result').value = 'Tekrar Aranacak';
+            document.getElementById('m_isOrder').value = 'Hayır';
+            document.getElementById('m_amount').value = '';
+            if (window.updateModalFlow) window.updateModalFlow();
+        }
+
+        function appendQuickNote(text) {
+            const noteEl = document.getElementById('m_note');
+            if (!noteEl || noteEl.disabled) return;
+            const cur = noteEl.value.trim();
+            if (cur === "") {
+                noteEl.value = text;
+            } else {
+                if (!cur.includes(text)) {
+                    noteEl.value = cur + ", " + text;
+                }
+            }
+            autoResize(noteEl);
+            applyCallbackNoteToForm();
+            if (hasCallbackNote(noteEl.value) && document.getElementById('m_status').value === 'arandı') showToast('Görüşme sonucu Tekrar Aranacak olarak kaydedilecek.');
+        }
+
+        function formatMoney(amount) {
+            const value = Math.round(parseCurrency(amount)*100)/100;
+            return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits:Number.isInteger(value)?0:2, maximumFractionDigits:2 }).format(value);
+        }
+
+        function getCompareNum(str) {
+            var s = String(str || '').replace(/\D/g, ''); 
+            return s.length >= 10 ? s.slice(-10) : s;
+        }
+
+        function getCustomerKey(item) {
+            if (!item) return null;
+            const compContact = getCompareNum(item.contact);
+            if (compContact && compContact.length >= 7) {
+                return 'tel:' + compContact;
+            }
+            const cNo = String(item.customerNo || '').trim();
+            if (cNo && cNo !== '-' && cNo !== '0') {
+                return 'cno:' + cNo.toLowerCase();
+            }
+            const name = String(item.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            if (name) {
+                return 'name:' + name;
+            }
+            return null;
+        }
+
+        function referralRowKey(item, sheetName) {
+            return JSON.stringify([String(item.sheetName || sheetName || ''), String(item.rowIndex == null ? '' : item.rowIndex)]);
+        }
+
+        function isSaleRecord(item) {
+            return String(item.isOrder || '').trim().toLocaleLowerCase('tr-TR') === 'evet' ||
+                String(item.result || '').trim().toLocaleLowerCase('tr-TR') === 'satışa döndü';
+        }
+
+        function getReferralHistory(item) {
+            const rows = new Map();
+            const add = record => {
+                if (!record || typeof record !== 'object' || Array.isArray(record)) return;
+                const entry = { rowIndex: record.rowIndex, sheetName: String(record.sheetName || item.sheetName || '') };
+                ['branch','date','lastUpdatedAt','name','status','contact','customerNo','media','category','product','result','note','isOrder'].forEach(field => {
+                    entry[field] = String(record[field] == null ? '' : record[field]);
+                });
+                entry.amount = parseCurrency(getRevenue(record));
+                rows.set(referralRowKey(entry), entry);
+            };
+            // Eski sunucu yanıtlarında da mevcut satış geçmişi görünür kalır.
+            if (Array.isArray(item.existingSales)) item.existingSales.forEach(sale => {
+                if (sale && typeof sale === 'object' && !Array.isArray(sale)) {
+                    add({ ...sale, status: 'arandı', result: 'Satışa Döndü', isOrder: 'Evet' });
+                }
+            });
+            if (Array.isArray(item.referralHistory)) item.referralHistory.forEach(add);
+            // İyimser güncelleme, aynı satırın eski geçmiş kopyasından her zaman önceliklidir.
+            add(item);
+            return Array.from(rows.values()).sort((a, b) => Number(b.rowIndex || 0) - Number(a.rowIndex || 0));
+        }
+
+        function getCustomerHistorySummary(item) {
+            const history = getReferralHistory(item);
+            const sales = history.filter(isSaleRecord);
+            return {
+                history, sales, saleCount: sales.length,
+                totalRevenue: sales.reduce((sum, sale) => sum + Math.max(0, Math.round(sale.amount*100)), 0)/100,
+                referralCount: Math.max(history.length, Number(item.referralCount) || 0),
+                previousSaleCount: sales.filter(sale => referralRowKey(sale) !== referralRowKey(item)).length
+            };
+        }
+
+        function renderCustomerHistory(item) {
+            const container = document.getElementById('customerHistory');
+            if (!container) return;
+            const history = getReferralHistory(item).filter(entry =>
+                (isSaleRecord(entry) || entry.result.trim().toLocaleLowerCase('tr-TR').includes('olumsuz')) &&
+                String(entry.sheetName || '') === String(item.sheetName || ''));
+            if (!history.length) {
+                container.innerHTML = '';
+                container.classList.add('hidden');
+                return;
+            }
+            const sales = history.filter(isSaleRecord);
+            const summary = {
+                history, sales, saleCount: sales.length,
+                previousSaleCount: sales.filter(entry => referralRowKey(entry) !== referralRowKey(item)).length,
+                totalRevenue: sales.reduce((sum, sale) => sum + Math.max(0, Math.round(sale.amount * 100)), 0) / 100
+            };
+            const missingAmounts = summary.sales.filter(sale => !(sale.amount > 0)).length;
+            container.classList.remove('hidden');
+            container.innerHTML = `
+                <div class="history-heading">
+                    <div class="history-title">
+                        <span class="history-title-icon" aria-hidden="true"><i class="fas fa-clock-rotate-left"></i></span>
+                        <div><h4>Satış ve Görüşme Geçmişi</h4><p>Bu şube · Seçili ayın satışları ve olumsuz yanıtları</p></div>
+                    </div>
+                    <div class="history-counts" aria-label="Geçmiş özeti">
+                        <span class="history-chip history-chip--sale"><i class="fas fa-bag-shopping" aria-hidden="true"></i>${summary.saleCount} satış</span>
+                        ${history.length > sales.length ? `<span class="history-badge history-badge--negative"><i class="fas fa-circle-minus" aria-hidden="true"></i>${history.length - sales.length} olumsuz yanıt</span>` : ''}
+                    </div>
+                </div>
+                ${summary.saleCount ? `<div class="history-sales-summary">
+                    <div><h5><i class="fas fa-circle-check" aria-hidden="true"></i>${summary.previousSaleCount ? 'Bu müşteriye daha önce satış yapıldı' : 'Satış kaydı var'}</h5>
+                    <p>${summary.previousSaleCount ? summary.previousSaleCount + ' önceki satış kaydı bulunuyor.' : 'Düzenlenen yönlendirmede satış bulunuyor.'}</p></div>
+                    <div class="history-total">${summary.totalRevenue > 0 ? `<strong>${formatMoney(summary.totalRevenue)}</strong><span class="history-total-label">${missingAmounts ? 'Tutarı girilen satışların toplamı' : 'Bu ayki satış toplamı'}</span>` : ''}
+                        ${missingAmounts ? `<span class="history-amount-missing"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>${missingAmounts === 1 ? 'Satış tutarı girilmemiş' : missingAmounts + ' satışın tutarı girilmemiş'}</span>` : ''}</div>
+                </div>` : ''}
+                <ol class="history-list" aria-label="Seçili aydaki satışlar ve olumsuz yanıtlar">
+                    ${summary.history.map(entry => {
+                        const isCurrent = referralRowKey(entry) === referralRowKey(item);
+                        const sold = isSaleRecord(entry);
+                        const called = entry.status.trim().toLocaleLowerCase('tr-TR') === 'arandı';
+                        const result = entry.result.trim().toLocaleLowerCase('tr-TR');
+                        const outcome = sold ? {tone:'sale',icon:'bag-shopping'} : result.includes('olumsuz') ? {tone:'negative',icon:'circle-minus'} :
+                            /tekrar|gelecek|mağaza/.test(result) ? {tone:'followup',icon:'clock'} : {tone:'neutral',icon:'comment-dots'};
+                        const dateParts = entry.date.trim().split(/\s+/);
+                        const dateText = dateParts.shift() || 'Tarih belirtilmemiş';
+                        const timeText = dateParts.join(' ');
+                        return `<li class="history-entry${isCurrent ? ' history-entry--current' : ''}${sold ? ' history-entry--sale' : ''}">
+                            <article class="history-card" aria-label="${isCurrent ? 'Düzenlenen yönlendirme' : 'Önceki kayıt'}">
+                                <div class="history-card-top">
+                                    <span class="history-date"><i class="far fa-calendar" aria-hidden="true"></i><span>${escapeHTML(dateText)}${timeText ? `<span class="history-time">${escapeHTML(timeText)}</span>` : ''}</span></span>
+                                    ${isCurrent ? '<span class="history-current"><i class="fas fa-pen" aria-hidden="true"></i>Düzenlenen yönlendirme</span>' : '<span class="history-previous">Önceki kayıt</span>'}
+                                </div>
+                                ${entry.lastUpdatedAt ? `<p class="history-customer-number">Son güncelleme: ${escapeHTML(entry.lastUpdatedAt)}</p>` : ''}
+                                <h5 class="history-product">${escapeHTML(entry.product || entry.category) || 'Ürün belirtilmemiş'}</h5>
+                                ${entry.customerNo ? `<p class="history-customer-number">Müşteri no: <strong>${escapeHTML(entry.customerNo)}</strong></p>` : ''}
+                                <div class="history-outcome">
+                                    <span class="history-badge history-badge--${called ? 'called' : 'uncalled'}"><i class="fas fa-${called ? 'phone' : 'phone-slash'}" aria-hidden="true"></i>${called ? 'Arandı' : 'Aranmadı'}</span>
+                                    ${entry.result || sold ? `<span class="history-badge history-badge--${outcome.tone}"><i class="fas fa-${outcome.icon}" aria-hidden="true"></i>${escapeHTML(entry.result || 'Satışa Döndü')}</span>` : ''}
+                                    ${sold ? entry.amount > 0 ? `<strong class="history-sale-amount">${formatMoney(entry.amount)}</strong>` : '<span class="history-amount-missing"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>Tutar girilmemiş</span>' : ''}
+                                </div>
+                                ${entry.note.trim() ? `<div class="history-note"><span class="history-note-label"><i class="far fa-comment-dots" aria-hidden="true"></i>Görüşme notu</span><p>${escapeHTML(entry.note)}</p></div>` : '<p class="history-note-empty">Henüz görüşme notu yok.</p>'}
+                            </article>
+                        </li>`;
+                    }).join('')}
+                </ol>
+                <p class="history-edit-hint"><i class="fas fa-arrow-down" aria-hidden="true"></i><span>Kaydı düzenlemek için aşağı kaydırın. Geçmiş kayıtlar bilgi amaçlı gösterilir.</span></p>`;
+        }
+
+        function deduplicateRecords(records) {
+            if (!Array.isArray(records)) return [];
+            const map = new Map();
+            const nonKeyed = [];
+
+            for (const item of records) {
+                const key = getCustomerKey(item);
+                if (!key) {
+                    nonKeyed.push(item);
+                    continue;
+                }
+
+                const statusLower = String(item.status || "").trim().toLowerCase();
+                const isAranmadi = statusLower === "aranmadı" || statusLower === "";
+
+                if (!map.has(key)) {
+                    map.set(key, { ...item, referralHistory: getReferralHistory(item), existingSales: Array.isArray(item.existingSales) ? [...item.existingSales] : [] });
+                } else {
+                    const existing = map.get(key);
+                    const existingStatusLower = String(existing.status || "").trim().toLowerCase();
+                    const existingIsAranmadi = existingStatusLower === "aranmadı" || existingStatusLower === "";
+
+                    const mergedSales = [...(existing.existingSales || [])];
+                    if (Array.isArray(item.existingSales)) {
+                        for (const s of item.existingSales) {
+                            if (s && !mergedSales.some(m => referralRowKey(m, existing.sheetName) === referralRowKey(s, item.sheetName))) {
+                                mergedSales.push(s);
+                            }
+                        }
+                    }
+
+                    // ÖNCELİK KURALI:
+                    // Müşterinin eski kaydı satışa dönmüş/aranmış olsa bile yeni yönlendirme 'aranmadı' ise, personelin es geçmemesi için 'aranmadı' olanı göster
+                    let chosenItem;
+                    if (isAranmadi && !existingIsAranmadi) {
+                        chosenItem = { ...item };
+                    } else if (isAranmadi && existingIsAranmadi) {
+                        if (Number(item.rowIndex || 0) >= Number(existing.rowIndex || 0)) {
+                            chosenItem = { ...item };
+                        } else {
+                            chosenItem = existing;
+                        }
+                    } else if (!isAranmadi && !existingIsAranmadi) {
+                        if (Number(item.rowIndex || 0) >= Number(existing.rowIndex || 0)) {
+                            chosenItem = { ...item };
+                        } else {
+                            chosenItem = existing;
+                        }
+                    } else {
+                        chosenItem = existing;
+                    }
+                    chosenItem.existingSales = mergedSales;
+                    chosenItem.referralHistory = getReferralHistory({ ...chosenItem, referralHistory: [...getReferralHistory(existing), ...getReferralHistory(item)] });
+                    chosenItem.referralCount = Math.max(chosenItem.referralHistory.length, Number(existing.referralCount) || 0, Number(item.referralCount) || 0);
+                    map.set(key, chosenItem);
+                }
+            }
+
+            const result = Array.from(map.values()).concat(nonKeyed);
+            result.sort((a, b) => Number(b.rowIndex || 0) - Number(a.rowIndex || 0));
+            return result;
+        }
+
+        let currentBranch = null;
+        let branchList = [];
+        let leaderboardData = []; 
+        let allRecords = []; 
+        let missingInfoRecords = []; 
+        let currentFilteredData = [];
+        let currentPage = 1;
+        let activeFilterMode = 'default';
+
+        // Kullanıcı tercihleri yalnızca bu tarayıcıda tutulur; erişilemezse varsayılanlar kullanılır.
+        function loadPreference(key, fallback) {
+            try { const value = localStorage.getItem('panel-pref-' + key); return value == null ? fallback : value; } catch (_) { return fallback; }
+        }
+        function savePreference(key, value) {
+            try { localStorage.setItem('panel-pref-' + key, String(value)); } catch (_) {}
+        }
+        let rowsPerPage = [10, 25, 50].includes(Number(loadPreference('pageSize', 10))) ? Number(loadPreference('pageSize', 10)) : 10;
+
+        // Mükerrer Satış Kontrol Durumu
+        let isDuplicateConfirmed = false;
+        let pendingSubmitAfterConfirm = false;
+        window.customerSalesMap = {};
+
+        let duplicateConfirmation = null;
+        let duplicateDialog = null;
+        const duplicateDialogs = [];
+
+        function getCurrentSalePeriod(dateTime) {
+            const local = dateTime ? new Date(dateTime + ':00Z') : new Date(Date.now()+3*3600000);
+            if (isNaN(local.getTime())) throw new Error('Geçerli satış tarihi seçin.');
+            const months = ['OCAK','ŞUBAT','MART','NİSAN','MAYIS','HAZİRAN','TEMMUZ','AĞUSTOS','EYLÜL','EKİM','KASIM','ARALIK'];
+            return {month:local.toISOString().slice(0,7),sheetName:months[local.getUTCMonth()]+' '+local.getUTCFullYear(),dateTime:local.toISOString().slice(0,16)};
+        }
+
+        function getSaleCandidate(scope = 'edit') {
+            if (scope === 'add') return {
+                branch: currentBranch, name:document.getElementById('sale_name').value, contact: document.getElementById('sale_contact').value,
+                customerNo: document.getElementById('sale_customerNo').value,
+                amount: document.getElementById('sale_amount').value,
+                month: getCurrentSalePeriod(document.getElementById('sale_date').value).month, rowIndex: ''
+            };
+            return {
+                branch: document.getElementById('m_branch').value || currentBranch,
+                name:document.getElementById('m_name').value,
+                sheetName: document.getElementById('m_sheetName').value,
+                contact: document.getElementById('m_contact').value,
+                customerNo: document.getElementById('m_customerNo').value,
+                amount: document.getElementById('m_amount').value,
+                month: document.getElementById('monthFilter').value,
+                rowIndex: document.getElementById('m_rowIndex').value
+            };
+        }
+
+        function saleCandidateSignature(scope = 'edit') {
+            const item = getSaleCandidate(scope);
+            return JSON.stringify([scope,item.branch,item.month,item.sheetName || '',String(item.rowIndex),
+                getCompareNum(item.contact),String(item.customerNo).trim().toLocaleLowerCase('tr-TR'),Math.round(parseCurrency(item.amount)*100)]);
+        }
+
+        function findDuplicateSale(targetAmount, candidate = getSaleCandidate()) {
+            const cents = Math.round(parseCurrency(targetAmount) * 100);
+            if (!(cents > 0) || !Number.isFinite(cents)) return null;
+            if (candidate.branch !== currentBranch || candidate.month !== document.getElementById('monthFilter').value) return null;
+            const phone = getCompareNum(candidate.contact);
+            const number = String(candidate.customerNo || '').trim().toLocaleLowerCase('tr-TR').replace(/^'/, '');
+            const matches = new Map();
+            const existingRow = allRecords.flatMap(record => getReferralHistory(record)).find(row =>
+                String(row.rowIndex) === String(candidate.rowIndex) && row.sheetName === candidate.sheetName);
+            if (existingRow && isSaleRecord(existingRow) && Math.round(parseCurrency(existingRow.amount)*100) === cents &&
+                getCompareNum(existingRow.contact) === phone &&
+                String(existingRow.customerNo || '').trim().toLocaleLowerCase('tr-TR').replace(/^'/, '') === number) return null;
+            for (const record of allRecords) {
+                const parentMatches = (phone.length >= 7 && getCompareNum(record.contact) === phone) ||
+                    (number && String(record.customerNo || '').trim().toLocaleLowerCase('tr-TR').replace(/^'/, '') === number);
+                for (const sale of getReferralHistory(record)) {
+                    const salePhone = getCompareNum(sale.contact);
+                    const saleNumber = String(sale.customerNo || '').trim().toLocaleLowerCase('tr-TR').replace(/^'/, '');
+                    const sameCustomer = (salePhone.length >= 7 && phone.length >= 7 && salePhone === phone) ||
+                        (number && saleNumber === number) || (!salePhone && !saleNumber && parentMatches);
+                    const sheetName = sale.sheetName || record.sheetName;
+                    if (candidate.sheetName && sheetName !== candidate.sheetName) continue;
+                    if (String(sale.rowIndex) === String(candidate.rowIndex) && (!candidate.sheetName || sheetName === candidate.sheetName)) continue;
+                    if (sameCustomer && isSaleRecord(sale) && Math.round(parseCurrency(sale.amount)*100) === cents) {
+                        matches.set(referralRowKey(sale,sheetName), {...sale,sheetName});
+                    }
+                }
+            }
+            const sales = Array.from(matches.values()).sort((a,b) => Number(a.rowIndex)-Number(b.rowIndex));
+            if (!sales.length) return null;
+            const sale = sales[sales.length-1];
+            const duplicateKey = JSON.stringify([sale.sheetName,phone,number,cents,sales.map(row => Number(row.rowIndex))]);
+            return {...sale,duplicateKey};
+        }
+
+        function showDuplicateWarning(dupSale, isSubmit = false, options = {}) {
+            const scope = options.scope || 'edit';
+            const dialog = {dupSale,isSubmit,scope,signature:saleCandidateSignature(scope),...options};
+            if (duplicateDialog) { duplicateDialogs.push(dialog); return; }
+            duplicateDialog = dialog;
+            pendingSubmitAfterConfirm = isSubmit;
+            const modal = document.getElementById('duplicateWarningModal');
+            const candidate = getSaleCandidate(scope);
+            document.getElementById('duplicateWarningCustomer').textContent = dialog.customerLabel || [candidate.name,candidate.contact].filter(Boolean).join(' · ');
+            document.getElementById('duplicateWarningAmount').textContent = formatMoney(dupSale.amount || 0);
+            document.getElementById('duplicateWarningDate').textContent = dupSale.date || '-';
+            document.getElementById('duplicateWarningDateRow').style.display = dupSale.date ? 'flex' : 'none';
+            modal.classList.remove('hidden');
+            modal.style.display = 'flex';
+        }
+
+        function closeDuplicateWarning(proceed) {
+            const dialog = duplicateDialog;
+            if (!dialog) return;
+            duplicateDialog = null;
+            const modal = document.getElementById('duplicateWarningModal');
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+            pendingSubmitAfterConfirm = false;
+            if (proceed) {
+                duplicateConfirmation = {signature:dialog.signature,key:dialog.duplicateKey || dialog.dupSale.duplicateKey};
+                isDuplicateConfirmed = true;
+                if (dialog.onProceed) dialog.onProceed();
+                else if (dialog.isSubmit) document.getElementById(dialog.scope === 'add' ? 'addSaleForm' : 'editForm').requestSubmit();
+            } else {
+                isDuplicateConfirmed = false;
+                duplicateConfirmation = null;
+                if (dialog.onCancel) dialog.onCancel();
+            }
+            if (!duplicateDialog && duplicateDialogs.length) {
+                const next = duplicateDialogs.shift();
+                showDuplicateWarning(next.dupSale,next.isSubmit,next);
+            }
+        }
+
+        let searchTimeout;
+        function handleSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => { renderTable(); }, 300);
+        }
+
+        // ===============================================
+        // POST istekleri ve Apps Script yönlendirme önbelleği kontrolü
+        // ===============================================
+        function retryPause(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+        async function safeFetch(payload) {
+            // Liste okumalarının yeniden denemesi refreshData tarafından yönetilir.
+            // İki katmanlı tekrar 30 saniyelik isteği dakikalarca uzatıyordu.
+            const retryableAction = ['login', 'getLeaderboard', 'updateCustomer'].includes(payload.action);
+            if (payload.action === 'updateCustomer' && !payload.operationId) {
+                payload = { ...payload, operationId: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) };
+            }
+            for (let attempt = 0; ; attempt++) {
+                try { return await fetchOnce(payload); }
+                catch (error) {
+                    if (!retryableAction || !error.retryable || attempt >= 3) throw error;
+                    await retryPause([1500, 4000, 9000][attempt] + Math.random() * 500);
+                }
+            }
+        }
+
+        function nativeRequest(payload) {
+            return new Promise((resolve, reject) => {
+                let settled = false;
+                const finish = (fn, value) => {
+                    if (settled) return;
+                    settled = true; clearTimeout(timer); fn(value);
+                };
+                const timer = setTimeout(() => finish(reject, Object.assign(new Error('Sunucu yanıtı bekleniyor.'), {retryable: true})), payload.action === 'addSale' ? 30000 : 60000);
+                try {
+                    google.script.run
+                        .withSuccessHandler(result => {
+                            if (!result || typeof result !== 'object' || Array.isArray(result)) finish(reject, Object.assign(new Error('Geçersiz sunucu yanıtı.'), {retryable: true}));
+                            else if (result.retryable) finish(reject, Object.assign(new Error(result.message || 'Sunucu meşgul.'), {retryable: true}));
+                            else finish(resolve, result);
+                        })
+                        .withFailureHandler(() => finish(reject, Object.assign(new Error('Sunucu bağlantısı yenileniyor.'), {retryable: true})))
+                        .panelRequest(payload);
+                } catch (error) { finish(reject, error); }
+            });
+        }
+
+        async function fetchOnce(payload) {
+            if (!navigator.onLine) throw Object.assign(new Error("İnternet bağlantısı yok."), { retryable: true });
+            if (typeof google !== 'undefined' && google.script && google.script.run) return nativeRequest(payload);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), ['login', 'getRecentRecords', 'getLeaderboard'].includes(payload.action) ? 60000 : 30000);
+            try {
+                // Her isteğin URL'si farklı olmalı: önbellekteki GET/yönlendirme
+                // yanıtı POST işleminin yerine kullanılmamalı. Kimlik bilgileri gövdede kalır.
+                const requestId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+                const requestUrl = API_URL + (API_URL.includes('?') ? '&' : '?') + '_request=' + requestId;
+                const response = await fetch(requestUrl, {
+                    method: 'POST',
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload),
+                    redirect: 'follow', cache: 'no-store', credentials: 'omit', signal: controller.signal
+                });
+                if (!response.ok) throw Object.assign(new Error("Sunucu hatası (HTTP " + response.status + ")."), { httpStatus: response.status, retryable: [404, 408, 429, 500, 502, 503, 504].includes(response.status) });
+                const text = await response.text();
+                let result;
+                try { result = JSON.parse(text); }
+                catch (_) { throw Object.assign(new Error("Sunucudan geçersiz yanıt alındı. Apps Script dağıtımını kontrol edin."), {retryable: true}); }
+                if (!result || typeof result !== 'object' || Array.isArray(result)) throw Object.assign(new Error("Sunucu yanıtı geçersiz."), {retryable: true});
+                if (result.code === 'METHOD_NOT_ALLOWED' || /Sadece POST desteklenir/i.test(result.message || '')) {
+                    throw Object.assign(new Error('Veri isteği POST yerine GET olarak karşılandı. Güncel HTML dosyasını ve Apps Script web uygulamasının yeni sürümünü birlikte yayınlayıp sayfayı yenileyin.'), {retryable:false});
+                }
+                if (result.retryable) throw Object.assign(new Error(result.message || 'Sunucu meşgul.'), { retryable: true });
+                return result;
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    const writing = ['updateCustomer', 'deleteCustomer', 'addCustomersBulk', 'addSale'].includes(payload.action);
+                    throw Object.assign(new Error(writing
+                        ? "Yanıt zaman aşımına uğradı. İşlem kaydedilmiş olabilir; yeniden kaydetmeden önce listeyi yenileyin."
+                        : "Sunucu zamanında yanıt vermedi. Tekrar deneyin."), { retryable: true });
+                }
+                if (err instanceof TypeError) err.retryable = true;
+                throw err;
+            } finally { clearTimeout(timeoutId); }
+        }
+
+        // ===============================================
+        // CANLI İNTERNET SENSÖRÜ (NETWORK LISTENER)
+        // ===============================================
+        window.addEventListener('offline', () => {
+            showToast('İnternet bağlantınız koptu. Çevrimdışı moddasınız.', 'error');
+            const badge = document.getElementById('networkStatusBadge');
+            if(badge) {
+                badge.className = "flex items-center gap-1.5 bg-rose-50 text-rose-700 px-2.5 py-1 md:px-3 rounded-full font-bold text-[10px] md:text-xs border border-rose-100 shadow-sm transition-colors duration-300";
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> Çevrimdışı';
+            }
+        });
+
+        window.addEventListener('online', () => {
+            showToast('İnternet bağlantısı sağlandı. Yeniden çevrimiçisiniz.', 'success');
+            const badge = document.getElementById('networkStatusBadge');
+            if(badge) {
+                badge.className = "flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-2.5 py-1 md:px-3 rounded-full font-bold text-[10px] md:text-xs border border-emerald-100 shadow-sm transition-colors duration-300";
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Çevrimiçi';
+            }
+            if(currentBranch) { recordsRetryCount = 0; resumeCustomerSync(); refreshData(true); }
+            if (pendingSale && !saleBlocked) sendPendingSale();
+        });
+
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            document.getElementById('monthFilter').value = `${year}-${month}`;
+
+            fetchBranches();
+            loadLeaderboard();
+            setupSequentialFlow(); 
+            
+            // Mükerrer Satış Kontrolü Dinleyicileri
+            const amtEl = document.getElementById('m_amount');
+            if (amtEl) {
+                amtEl.addEventListener('input', () => {
+                    isDuplicateConfirmed = false;
+                });
+                amtEl.addEventListener('change', () => {
+                    const isOrder = document.getElementById('m_isOrder').value;
+                    if (isOrder === 'Evet' && amtEl.value) {
+                        const dup = findDuplicateSale(amtEl.value);
+                        const approved = duplicateConfirmation && duplicateConfirmation.signature === saleCandidateSignature('edit') ? duplicateConfirmation.key : undefined;
+                        if (dup && approved !== dup.duplicateKey) {
+                            showDuplicateWarning(dup, false);
+                        }
+                    }
+                });
+            }
+
+            document.getElementById('editModal').addEventListener('click', function(e) { if (e.target === this) closeEditModal(); });
+            setupUxEnhancements();
+
+            document.getElementById('loginForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const branch = document.getElementById('loginBranch').value;
+                const password = document.getElementById('loginPassword').value.normalize('NFC').replace(/^[\s\u200B-\u200F\u2060\uFEFF]+|[\s\u200B-\u200F\u2060\uFEFF]+$/g,'');
+                const errorMsg = document.getElementById('loginError');
+                const btn = document.getElementById('loginBtn');
+                
+                if(!branch) { 
+                    errorMsg.textContent = "Lütfen bir şube seçiniz."; 
+                    errorMsg.classList.remove('hidden'); return; 
+                }
+
+                const originalBtnText = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Doğrulanıyor...';
+                btn.disabled = true;
+                errorMsg.classList.add('hidden');
+                const progress = document.getElementById('loginProgress');
+                const progressText = document.getElementById('loginProgressText');
+                progress.classList.remove('hidden');
+                progressText.textContent = branch + ' için giriş doğrulanıyor...';
+                const progressTimer = setTimeout(() => {
+                    progressText.textContent = 'Bağlantı kuruluyor, işlem devam ediyor...';
+                }, 8000);
+
+                try {
+                    const result = await safeFetch({ action: 'login', data: { branch, password, includeRecords: false, month: document.getElementById('monthFilter').value } });
+                    
+                    if(result.status === 'success') {
+                        sessionStorage.setItem('authToken', result.token);
+                        savePreference('lastBranch', branch);
+                        loginSuccess(branch, result.initialData, result.month);
+                    } else {
+                        errorMsg.textContent = result.message || "Giriş başarısız. Lütfen şifrenizi kontrol ediniz.";
+                        errorMsg.classList.remove('hidden');
+                        document.getElementById('loginPassword').value = '';
+                    }
+                } catch(e) {
+                    console.warn('Giriş bağlantısı:', e.message);
+                    errorMsg.textContent = e.httpStatus === 404
+                        ? 'Giriş bağlantısı şu anda yanıt vermiyor. Otomatik denemeler tamamlandı; lütfen biraz sonra yeniden giriş yapın.'
+                        : 'Giriş bağlantısı kurulamadı. Lütfen tekrar giriş yapın.';
+                    errorMsg.classList.remove('hidden');
+                } finally {
+                    clearTimeout(progressTimer);
+                    progress.classList.add('hidden');
+                    btn.innerHTML = originalBtnText;
+                    btn.disabled = false;
+                }
+            });
+        });
+
+        // ===============================================
+        // KULLANIM KOLAYLIKLARI
+        // ===============================================
+        function setupUxEnhancements() {
+            const sortEl = document.getElementById('sortOrder');
+            if (sortEl) {
+                const savedSort = loadPreference('sortOrder', 'default');
+                if ([...sortEl.options].some(option => option.value === savedSort)) sortEl.value = savedSort;
+            }
+            const pageSizeEl = document.getElementById('pageSize');
+            if (pageSizeEl) pageSizeEl.value = String(rowsPerPage);
+
+            // Son giriş yapılan şube hatırlanır (şifre hiçbir zaman saklanmaz).
+            const lastBranch = loadPreference('lastBranch', '');
+            const branchSelect = document.getElementById('loginBranch');
+            if (lastBranch && branchSelect && [...branchSelect.options].some(option => option.value === lastBranch)) {
+                branchSelect.value = lastBranch;
+            }
+
+            const toggle = document.getElementById('passwordToggle');
+            const passwordInput = document.getElementById('loginPassword');
+            if (toggle && passwordInput) {
+                toggle.addEventListener('click', () => {
+                    const show = passwordInput.type === 'password';
+                    passwordInput.type = show ? 'text' : 'password';
+                    toggle.setAttribute('aria-pressed', String(show));
+                    toggle.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster');
+                    toggle.innerHTML = `<i class="fas ${show ? 'fa-eye-slash' : 'fa-eye'} text-lg" aria-hidden="true"></i>`;
+                    passwordInput.focus();
+                });
+            }
+
+            const addModal = document.getElementById('addModal');
+            if (addModal) addModal.addEventListener('click', event => { if (event.target === addModal) closeAddSale(); });
+
+            document.addEventListener('keydown', event => {
+                if (event.key !== 'Escape') return;
+                const duplicateModal = document.getElementById('duplicateWarningModal');
+                if (duplicateModal && !duplicateModal.classList.contains('hidden')) return; // Karar butonla verilmeli.
+                if (addModal && !addModal.classList.contains('hidden')) { closeAddSale(); return; }
+                const editModal = document.getElementById('editModal');
+                if (editModal && !editModal.classList.contains('hidden')) closeEditModal();
+            });
+
+            startVersionWatch();
+        }
+
+        // ===============================================
+        // YENİ SÜRÜM KONTROLÜ (otomatik güncelleme bildirimi)
+        // ===============================================
+        let versionWatchTimer;
+        let updateBannerDismissedFor = null;
+        function isStampedVersion(value) {
+            return typeof value === 'string' && value !== '' && !value.startsWith('__');
+        }
+        async function checkForNewVersion() {
+            if (!isStampedVersion(APP_VERSION) || !navigator.onLine) return;
+            try {
+                const result = await fetchOnce({ action: 'getAppVersion' });
+                const serverVersion = result && result.version;
+                if (isStampedVersion(serverVersion) && serverVersion !== APP_VERSION && serverVersion !== updateBannerDismissedFor) {
+                    const banner = document.getElementById('updateBanner');
+                    const link = document.getElementById('updateBannerLink');
+                    if (link) link.href = API_URL;
+                    if (banner) { banner.hidden = false; banner.dataset.version = serverVersion; }
+                }
+            } catch (_) { /* Sürüm kontrolü sessizce sonraki denemeye bırakılır. */ }
+        }
+        // Panel üç yerde açılabilir: /exec (Apps Script), Streamlit (iframe) veya doğrudan dosya.
+        // Önce bulunduğu sayfanın en üstünü yenilemeyi dener; izin yoksa /exec adresini yeni sekmede açar.
+        function openNewVersion(event) {
+            try {
+                if (window.top && window.top !== window && window.top.location.href) {
+                    window.top.location.reload();
+                    if (event) event.preventDefault();
+                    return false;
+                }
+            } catch (_) { /* Farklı kaynak (ör. Apps Script iframe): bağlantının kendisi _top ile açılır. */ }
+            if (window.top === window) {
+                location.reload();
+                if (event) event.preventDefault();
+                return false;
+            }
+            return true;
+        }
+        function dismissUpdateBanner() {
+            const banner = document.getElementById('updateBanner');
+            if (!banner) return;
+            updateBannerDismissedFor = banner.dataset.version || null;
+            banner.hidden = true;
+        }
+        function startVersionWatch() {
+            if (!isStampedVersion(APP_VERSION)) return;
+            clearInterval(versionWatchTimer);
+            setTimeout(checkForNewVersion, 15000);
+            versionWatchTimer = setInterval(checkForNewVersion, 5 * 60 * 1000);
+            document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForNewVersion(); });
+        }
+
+        function showChampionCelebration(branch) {
+            const overlay = document.getElementById('championOverlay');
+            overlay.classList.remove('hidden');
+            const end = Date.now() + 3000;
+
+            (function frame() {
+                confetti({ particleCount: 2, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#fbbf24', '#f59e0b', '#ffffff'], zIndex: 101, disableForReducedMotion: true });
+                confetti({ particleCount: 2, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#fbbf24', '#f59e0b', '#ffffff'], zIndex: 101, disableForReducedMotion: true });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+
+            setTimeout(() => {
+                overlay.classList.add('opacity-0');
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('opacity-0');
+                    loginSuccess(branch);
+                }, 500);
+            }, 3500);
+        }
+
+        function setupSequentialFlow() {
+            const statusEl = document.getElementById('m_status');
+            const resultEl = document.getElementById('m_result');
+            const noteEl = document.getElementById('m_note');
+            const orderEl = document.getElementById('m_isOrder');
+            
+            const setEnabled = (el, boxId, state) => {
+                const box = document.getElementById(boxId);
+                if(box) {
+                    if (state) {
+                        box.classList.remove('opacity-50', 'pointer-events-none');
+                        box.classList.add('border-pink-300', 'shadow-md');
+                    } else {
+                        box.classList.add('opacity-50', 'pointer-events-none');
+                        box.classList.remove('border-pink-300', 'shadow-md');
+                    }
+                }
+                if(el) { el.disabled = !state; if(!state) el.value = ""; }
+            };
+
+            const updateFlow = () => {
+                const st = statusEl.value;
+                const res = resultEl.value;
+                noteEl.required = st === 'arandı' && requiresStaffNote(res);
+                document.getElementById('noteRequiredBadge').classList.toggle('hidden', !noteEl.required);
+                
+                if (st === 'arandı') {
+                    setEnabled(resultEl, 'step2box', true);
+                } else {
+                    setEnabled(resultEl, 'step2box', false);
+                    setEnabled(noteEl, 'step3box', true);
+                    setEnabled(orderEl, 'step4box', false);
+                    toggleAmount();
+                    return;
+                }
+
+                if (res) {
+                    setEnabled(noteEl, 'step3box', true);
+                    if (res === 'Satışa Döndü') {
+                        setEnabled(orderEl, 'step4box', true);
+                    } else {
+                        setEnabled(orderEl, 'step4box', false);
+                        const input = document.getElementById('m_amount');
+                        if (input) { input.disabled = true; input.value = ''; }
+                    }
+                } else {
+                    setEnabled(noteEl, 'step3box', false);
+                    setEnabled(orderEl, 'step4box', false);
+                    document.getElementById('m_amount').disabled = true;
+                    document.getElementById('m_amount').value = '';
+                }
+                toggleAmount();
+            };
+
+            statusEl.addEventListener('change', updateFlow);
+            resultEl.addEventListener('change', updateFlow);
+            noteEl.addEventListener('input', () => { autoResize(noteEl); applyCallbackNoteToForm(); });
+            window.updateModalFlow = updateFlow;
+        }
+
+        function toggleAmount() {
+            const orderEl = document.getElementById('m_isOrder');
+            const isSale = document.getElementById('m_status').value === 'arandı' &&
+                document.getElementById('m_result').value === 'Satışa Döndü';
+            const input = document.getElementById('m_amount');
+            const custNoBadge = document.getElementById('customerNoRequiredBadge');
+            const custNoInput = document.getElementById('m_customerNo');
+            const amountBadge = document.getElementById('amountRequiredBadge');
+
+            // Görüşme sonucu satış ise onay ayrı bir seçim değildir.
+            orderEl.value = isSale ? 'Evet' : '';
+            orderEl.disabled = true;
+            input.disabled = !isSale;
+            input.required = isSale;
+            if (!isSale) input.value = '';
+            if (amountBadge) amountBadge.classList.toggle('hidden', !isSale);
+            if (custNoInput) custNoInput.required = isSale;
+
+            if (isSale) {
+                if (custNoBadge) custNoBadge.classList.remove('hidden');
+                if (custNoInput) custNoInput.placeholder = "Zorunlu (Satış Yapıldı)";
+            } else {
+                if (custNoBadge) custNoBadge.classList.add('hidden');
+                if (custNoInput) {
+                    custNoInput.placeholder = "Opsiyonel";
+                    custNoInput.classList.remove('input-error');
+                }
+            }
+        }
+
+        function checkFormState() {
+            window.updateModalFlow(); 
+            toggleAmount(); 
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterStatus').value = '';
+            activeFilterMode = 'default';
+            currentPage = 1;
+            renderTable();
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMessage');
+            msgEl.textContent = msg;
+            
+            if (type === 'error') {
+                 toast.querySelector('div').className = 'w-8 h-8 bg-red-500/20 rounded-full flex items-center justify-center text-red-400 shrink-0';
+                 toast.querySelector('i').className = 'fas fa-exclamation-circle text-lg';
+            } else {
+                 toast.querySelector('div').className = 'w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center text-green-400 shrink-0';
+                 toast.querySelector('i').className = 'fas fa-check-circle text-lg';
+            }
+
+            toast.classList.remove('-translate-y-32', 'opacity-0');
+            setTimeout(() => { toast.classList.add('-translate-y-32', 'opacity-0'); }, 3000);
+        }
+
+        async function fetchBranches() {
+            const select = document.getElementById('loginBranch');
+            branchList = [...FALLBACK_BRANCHES];
+            select.innerHTML = '<option value="">Lütfen Bir Şube Seçin...</option>';
+            branchList.forEach(branch => {
+                const option = document.createElement('option');
+                option.value = branch; option.textContent = branch;
+                select.appendChild(option);
+            });
+        }
+
+        let leaderboardRequest = null;
+        let leaderboardRetryTimer;
+        async function loadLeaderboard() {
+            if (leaderboardRequest) return leaderboardRequest;
+            const now = new Date();
+            const cacheKey = 'leaderboard-top3-v3-all-sales-' + now.getFullYear() + '-' + now.getMonth();
+            try {
+                const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+                if (cached && Array.isArray(cached.list) && Date.now() - cached.time < 120000) {
+                    leaderboardData = cached.list;
+                    renderLoginLeaderboard(leaderboardData);
+                    return;
+                }
+            } catch (_) {}
+            leaderboardRequest = (async () => {
+                try {
+                    const data = await safeFetch({ action: 'getLeaderboard' });
+                    if (data.status === 'error' || !Array.isArray(data.leaderboard)) throw new Error(data.message || 'Sıralama alınamadı.');
+                    leaderboardData = data.leaderboard.filter(item => !item.error);
+                    renderLoginLeaderboard(leaderboardData);
+                    if (leaderboardData.length && !data.leaderboard.some(item => item.error)) {
+                        try { localStorage.setItem(cacheKey, JSON.stringify({time:Date.now(),list:leaderboardData})); } catch (_) {}
+                    }
+                } catch (error) {
+                    console.warn('Liderlik tablosu yüklenemedi:', error.message);
+                    document.getElementById('leaderboardList').innerHTML = '<p class="text-center text-white/70 text-sm">Sıralama hazırlanıyor, bağlantı yenileniyor...</p>';
+                    clearTimeout(leaderboardRetryTimer);
+                    leaderboardRetryTimer = setTimeout(() => { if (!currentBranch) loadLeaderboard(); }, 30000);
+                } finally { leaderboardRequest = null; }
+            })();
+            return leaderboardRequest;
+        }
+
+        function renderLoginLeaderboard(list) {
+            const container = document.getElementById('loginLeaderboard');
+            const listEl = document.getElementById('leaderboardList');
+            if (!container || !listEl) return;
+            if (!list || list.length === 0) { listEl.innerHTML = '<p class="text-center text-white/70 text-sm">Bu ayın sıralaması henüz hazır değil.</p>'; return; }
+            container.classList.remove('hidden');
+
+            const top3 = [...list].sort((a, b) => parseCurrency(getRevenue(b)) - parseCurrency(getRevenue(a))).slice(0, 3);
+            
+            if(top3.length > 0) {
+                listEl.innerHTML = top3.map((item, index) => {
+                    let icon = index === 0 ? '👑' : (index === 1 ? '🥈' : '🥉');
+                    let colorClass = index === 0 ? 'text-yellow-300 font-extrabold text-base' : 'text-white font-bold text-sm';
+                    let bgClass = index === 0 ? 'bg-gradient-to-r from-yellow-500/20 to-amber-500/20 border-yellow-500/30' : 'bg-white/5 border-transparent';
+                    return `
+                        <div class="flex justify-between items-center p-3 rounded-xl border transition-all ${bgClass} animate-in fade-in slide-in-from-bottom-2 duration-500" style="animation-delay: ${index * 100}ms">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl filter drop-shadow-lg">${icon}</span>
+                                <span class="${colorClass} tracking-wide">${escapeHTML(item.branch)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else { container.classList.add('hidden'); }
+        }
+
+        function loginSuccess(branch, initialData, initialMonth) {
+            clearTimeout(leaderboardRetryTimer);
+            currentBranch = branch;
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            document.getElementById('headerTitle').textContent = branch.toUpperCase();
+            
+            if (initialData && !initialData.error && Array.isArray(initialData.records) && initialMonth === document.getElementById('monthFilter').value) {
+                allRecords = deduplicateRecords(normalizeCustomerRecords(initialData.records));
+                window.customerSalesMap = initialData.customerSales || {};
+                loadedRecordsKey = branch + ':' + initialMonth;
+                updateDashboardMetrics(); checkUncalledCustomers(allRecords); checkMissingInfo(allRecords); renderTable();
+                document.getElementById('lastTime').textContent = new Date().toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'});
+            } else { refreshData(false, true); } 
+            
+            setInterval(() => {
+                const modal = document.getElementById('editModal');
+                const addModal = document.getElementById('addModal');
+                if (modal && modal.classList.contains('hidden') && (!addModal || addModal.classList.contains('hidden')) && document.visibilityState === 'visible') {
+                    refreshData(true); 
+                }
+            }, 60000); 
+
+            document.addEventListener('visibilitychange', () => {
+                const modal = document.getElementById('editModal');
+                const addModal = document.getElementById('addModal');
+                if (document.visibilityState === 'visible' && modal && modal.classList.contains('hidden') && (!addModal || addModal.classList.contains('hidden'))) {
+                    refreshData(true); 
+                }
+            });
+        }
+
+        function logout() { sessionStorage.removeItem('authToken'); location.reload(); }
+
+        function updateDashboardMetrics() {
+            let monthRevenue = 0;
+            let calledCount = 0;
+            let salesCount = 0;
+            let todayCalledCount = 0;
+
+            const now = new Date();
+            const todayD = String(now.getDate()).padStart(2, '0');
+            const todayM = String(now.getMonth() + 1).padStart(2, '0');
+            const todayY = now.getFullYear();
+            const todayPrefix = `${todayD}.${todayM}.${todayY}`;
+
+            allRecords.forEach(item => {
+                const summary = getCustomerHistorySummary(item);
+                const called = summary.history.filter(entry => String(entry.status).trim().toLocaleLowerCase('tr-TR') === 'arandı');
+                // Dönüşüm tekil müşteri, ciro ise o müşterinin tüm ayrı satış satırları üzerinden hesaplanır.
+                if (called.length || summary.saleCount) calledCount++;
+                if (summary.saleCount) salesCount++;
+                if (called.some(entry => (entry.lastUpdatedAt || entry.date).includes(todayPrefix))) todayCalledCount++;
+                monthRevenue += Math.round(summary.totalRevenue * 100);
+            });
+
+            const metricMonth = document.getElementById('metricMonthRevenue');
+            if(metricMonth) metricMonth.textContent = formatMoney(monthRevenue / 100);
+            
+            const metricConv = document.getElementById('metricConversion');
+            const metricConvDetail = document.getElementById('metricConversionDetail');
+            
+            const conversionRate = calledCount > 0 ? ((salesCount / calledCount) * 100).toFixed(1) : 0;
+            if(metricConv) metricConv.textContent = `%${conversionRate}`;
+            if(metricConvDetail) metricConvDetail.textContent = `${salesCount} / ${calledCount} Müşteri`;
+
+            // Günlük Hedef Metrikleri (Gamification)
+            const dailyTarget = 60;
+            const pct = Math.min(100, Math.round((todayCalledCount / dailyTarget) * 100));
+            const metricDailyCalls = document.getElementById('metricDailyCalls');
+            const metricDailyProgressBar = document.getElementById('metricDailyProgressBar');
+            const metricDailyPct = document.getElementById('metricDailyPct');
+            const metricDailyStatus = document.getElementById('metricDailyStatus');
+
+            if (metricDailyCalls) metricDailyCalls.textContent = `${todayCalledCount} / ${dailyTarget}`;
+            if (metricDailyProgressBar) metricDailyProgressBar.style.width = `${pct}%`;
+            if (metricDailyPct) metricDailyPct.textContent = `%${pct} tamamlandı`;
+            if (metricDailyStatus) {
+                if (todayCalledCount >= dailyTarget) {
+                    metricDailyStatus.innerHTML = '<span class="text-emerald-500 font-bold">🎉 Hedefe Ulaşıldı!</span>';
+                } else {
+                    metricDailyStatus.textContent = `Hedefe ${dailyTarget - todayCalledCount} kaldı`;
+                }
+            }
+        }
+
+        let activeRecordsRequest = null;
+        let recordsRequestVersion = 0;
+        let loadedRecordsKey = null;
+        let recordsRetryTimer;
+        let recordsRetryCount = 0;
+        let recordsRetryKey = null;
+        let recordsRenderFailureKey = null;
+        const customerSaves = new Map();
+        const saveClientId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+        let saveSequence = 0;
+        let saveRefreshTimer;
+        const recordSaveKey = item => JSON.stringify([item.branch, item.sheetName, String(item.rowIndex)]);
+
+        function normalizeCustomerRecords(records) {
+            return records.filter(record => record && typeof record === 'object' && !Array.isArray(record)).map(record => {
+                const normalized = { ...record };
+                ['branch','sheetName','date','lastUpdatedAt','name','status','contact','customerNo','media','category','product','result','note','isOrder'].forEach(field => {
+                    normalized[field] = String(record[field] == null ? '' : record[field]);
+                });
+                normalized.existingSales = Array.isArray(record.existingSales) ? record.existingSales.filter(sale => sale && typeof sale === 'object') : [];
+                normalized.referralHistory = Array.isArray(record.referralHistory) ? record.referralHistory.filter(entry => entry && typeof entry === 'object' && !Array.isArray(entry)) : [];
+                return normalized;
+            });
+        }
+
+        function mergePendingSaves(records) {
+            return records.map(record => {
+                const history = Array.isArray(record.referralHistory) ? record.referralHistory.map(entry => {
+                    const row = { ...entry, branch: record.branch, sheetName: entry.sheetName || record.sheetName };
+                    const pending = customerSaves.get(recordSaveKey(row));
+                    return pending ? { ...row, ...pending.data } : row;
+                }) : [];
+                const state = customerSaves.get(recordSaveKey(record));
+                return { ...record, ...(state ? state.data : {}), referralHistory: history };
+            });
+        }
+
+        function scheduleCustomerSync(key, state) {
+            if (customerSaves.get(key) !== state || state.blocked) return;
+            clearTimeout(state.retryTimer);
+            const delay = Math.min(60000, 5000 * Math.pow(2, Math.min(state.attempts, 4)));
+            state.retryTimer = setTimeout(() => sendCustomerSave(key, state), delay);
+        }
+
+        function sendCustomerSave(key, state) {
+            if (customerSaves.get(key) !== state) return Promise.resolve();
+            if (state.inFlight) return state.promise;
+            clearTimeout(state.retryTimer);
+            if (!navigator.onLine) {
+                scheduleCustomerSync(key, state);
+                return Promise.resolve();
+            }
+            state.inFlight = true;
+            state.promise = Promise.resolve().then(async () => {
+                const result = await safeFetch(state.payload);
+                if (result.status === 'duplicate' && customerSaves.get(key) === state) {
+                    state.blocked = true;
+                    showDuplicateWarning(result.duplicateSale, true, {
+                        duplicateKey: result.duplicateKey,
+                        customerLabel: [state.data.name,state.data.contact].filter(Boolean).join(' · '),
+                        onProceed() {
+                            if (customerSaves.get(key) !== state) return;
+                            state.blocked = false;
+                            state.payload.duplicateConfirmation = result.duplicateKey;
+                            sendCustomerSave(key, state);
+                        },
+                        onCancel() {
+                            if (customerSaves.get(key) !== state) return;
+                            customerSaves.delete(key);
+                            const index = allRecords.findIndex(record => recordSaveKey(record) === key);
+                            if (index >= 0 && state.previousRecord) {
+                                allRecords[index] = state.previousRecord;
+                                updateDashboardMetrics(); renderTable();
+                            }
+                            recordsRequestVersion++; activeRecordsRequest = null;
+                            refreshData(true, false, true);
+                        }
+                    });
+                    return;
+                }
+                if (result.status !== 'success') {
+                    const error = new Error(result.message || 'Kayıt başarısız.');
+                    error.permanent = !result.retryable && /zorunlu|geçersiz|yetkisiz|bulunamadı|eksik/i.test(error.message);
+                    throw error;
+                }
+                if (customerSaves.get(key) === state) {
+                    clearTimeout(state.retryTimer);
+                    customerSaves.delete(key);
+                    recordsRequestVersion++;
+                    activeRecordsRequest = null;
+                }
+            }).catch(error => {
+                if (customerSaves.get(key) === state) {
+                    state.error = error.message;
+                    state.blocked = !!error.permanent;
+                    state.attempts++;
+                    console.warn('Arka plan kayıt denemesi:', error.message);
+                    scheduleCustomerSync(key, state);
+                }
+            }).finally(() => {
+                state.inFlight = false;
+                // Yenileme sunucuya yazılmış ancak yanıtı kaybolmuş kaydı da doğrular.
+                clearTimeout(saveRefreshTimer);
+                saveRefreshTimer = setTimeout(() => refreshData(true, false, true), 1200);
+            });
+            return state.promise;
+        }
+
+        function resumeCustomerSync() {
+            customerSaves.forEach((state, key) => {
+                if (!state.blocked) sendCustomerSave(key, state);
+            });
+        }
+
+        function reconcileCustomerSaves(records) {
+            const rows = records.flatMap(record => [
+                ...(Array.isArray(record.referralHistory) ? record.referralHistory.map(entry => ({ ...entry, branch: record.branch, sheetName: entry.sheetName || record.sheetName })) : []),
+                record
+            ]);
+            rows.forEach(record => {
+                const key = recordSaveKey(record);
+                const state = customerSaves.get(key);
+                if (!state) return;
+                const normalize = value => String(value == null ? '' : value).trim().replace(/^'/,'');
+                const matches = Object.keys(state.data).every(field => {
+                    if (field === 'amount') return parseCurrency(record[field]) === parseCurrency(state.data[field]);
+                    return normalize(record[field]) === normalize(state.data[field]);
+                });
+                if (matches) {
+                    clearTimeout(state.retryTimer);
+                    customerSaves.delete(key);
+                }
+            });
+        }
+
+        function saveCustomerInBackground(formData, options = {}) {
+            const key = recordSaveKey(formData);
+            const previous = customerSaves.get(key);
+            if (previous) clearTimeout(previous.retryTimer);
+            const sequence = ++saveSequence;
+            const data = { ...formData };
+            const state = { data, previousRecord: options.previousRecord, promise: null, error: null, attempts: 0, inFlight: false, blocked: false, retryTimer: null,
+                payload: {action:'updateCustomer',data,token:sessionStorage.getItem('authToken'),
+                    clientId:saveClientId,sequence,operationId:saveClientId+'-'+sequence,
+                    duplicateConfirmation: options.duplicateConfirmation} };
+            customerSaves.set(key, state);
+            return sendCustomerSave(key, state);
+        }
+
+        async function refreshData(isBackground = false, showLoading = false, fresh = false) {
+            if (!currentBranch) return;
+            const selectedMonth = document.getElementById('monthFilter').value;
+            const branch = currentBranch;
+            const key = branch + ':' + selectedMonth;
+            if (isBackground && recordsRenderFailureKey === key) return;
+            if (!isBackground) recordsRenderFailureKey = null;
+            if (activeRecordsRequest && activeRecordsRequest.key === key) return activeRecordsRequest.promise;
+            if (recordsRetryKey !== key || !isBackground) recordsRetryCount = 0;
+            recordsRetryKey = key;
+
+            clearTimeout(recordsRetryTimer);
+            const version = ++recordsRequestVersion;
+            const tbody = document.getElementById('crmTableBody');
+            const timeSpan = document.getElementById('lastTime');
+            const hasData = loadedRecordsKey === key;
+            if (!hasData) {
+                allRecords = []; window.customerSalesMap = {};
+                loadedRecordsKey = null;
+                updateDashboardMetrics(); checkUncalledCustomers([]); checkMissingInfo([]);
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-20 text-slate-400"><i class="fas fa-spinner fa-spin"></i> Veriler yükleniyor...</td></tr>';
+            }
+            if (timeSpan) timeSpan.textContent = 'Güncelleniyor...';
+            const request = { key, promise: null };
+            activeRecordsRequest = request;
+            request.promise = (async () => {
+                let phase = 'request';
+                try {
+                    const data = await safeFetch({ action: 'getRecentRecords', data: { branch, month: selectedMonth, fresh: fresh || (!isBackground && loadedRecordsKey === key) }, token: sessionStorage.getItem('authToken') });
+                    if (version !== recordsRequestVersion) return;
+                    if (data.error || data.status === 'error') {
+                        if ((data.message || data.error || '').includes('Yetkisiz')) logout();
+                        throw new Error(data.message || data.error);
+                    }
+                    if (!Array.isArray(data.records)) throw new Error('Müşteri listesi yanıtı geçersiz.');
+                    phase = 'render';
+                    const records = normalizeCustomerRecords(data.records);
+                    reconcileCustomerSaves(records);
+                    window.customerSalesMap = data.customerSales || {};
+                    allRecords = deduplicateRecords(mergePendingSaves(records));
+                    updateDashboardMetrics(); checkUncalledCustomers(allRecords); checkMissingInfo(allRecords); renderTable();
+                    loadedRecordsKey = key;
+                    recordsRetryCount = 0;
+                    recordsRenderFailureKey = null;
+                    if (timeSpan) timeSpan.textContent = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+                } catch (error) {
+                    if (version !== recordsRequestVersion) return;
+                    console.warn('Liste senkronizasyonu:', error.message);
+                    if (phase === 'render') {
+                        recordsRenderFailureKey = key;
+                        if (timeSpan) timeSpan.textContent = 'Görünüm hazırlanamadı';
+                        if (!hasData) tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10 text-slate-500">Liste alındı, ancak görüntülenemedi. Sayfayı yenileyin.</td></tr>';
+                        return;
+                    }
+                    if (timeSpan) timeSpan.textContent = 'Bağlantı bekleniyor';
+                    if (!hasData) {
+                        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10 text-slate-400">Veriler hazırlanıyor. Bağlantı arka planda yenileniyor...</td></tr>';
+                    }
+                    recordsRetryCount++;
+                    const delay = Math.min(60000, 3000 * Math.pow(2, Math.min(recordsRetryCount - 1,5)));
+                    recordsRetryTimer = setTimeout(() => {
+                        if (currentBranch === branch && document.getElementById('monthFilter').value === selectedMonth) refreshData(true);
+                    }, delay);
+                } finally {
+                    if (activeRecordsRequest === request) activeRecordsRequest = null;
+                }
+            })();
+            return request.promise;
+        }
+
+        function checkMissingInfo(records) {
+            missingInfoRecords = records.filter(item => {
+                const result = String(item.result || "").trim().toLowerCase();
+                const isOrder = String(item.isOrder || "").trim().toLowerCase();
+                // Sadece Satış Yapıldı (isOrder === 'evet') olan kayıtlar için eksik kontrolü yapılır
+                const isSold = (result === 'satışa döndü' || isOrder === 'evet') && isOrder !== 'hayır';
+                
+                if (!isSold) return false;
+
+                const amount = parseCurrency(getRevenue(item));
+                const customerNo = String(item.customerNo || "").trim();
+
+                const missingAmount = amount <= 0;
+                const missingCustomerNo = customerNo === "";
+
+                return missingAmount || missingCustomerNo;
+            });
+
+            const notifBox = document.getElementById('missingInfoNotification');
+            const notifMsg = document.getElementById('missingInfoMessage');
+
+            if (missingInfoRecords.length > 0) {
+                notifMsg.innerHTML = `<strong>${missingInfoRecords.length}</strong> adet satışta tutar veya müşteri numarası eksik girilmiş. Lütfen düzenleyiniz.`;
+                notifBox.classList.remove('hidden');
+            } else {
+                notifBox.classList.add('hidden');
+            }
+        }
+
+        function filterMissingInfo() {
+            activeFilterMode = 'missingInfo';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterStatus').value = '';
+            renderTable();
+            showToast("Eksik bilgili satışlar listelendi.", "success");
+        }
+
+        function isUncalledRecord(item) {
+            const status = String(item.status == null ? '' : item.status).trim().toLocaleLowerCase('tr-TR');
+            return status === '' || status === 'aranmadı';
+        }
+
+        function checkUncalledCustomers(records) {
+            const count = records.filter(item => item && isUncalledRecord(item) &&
+                [item.name,item.contact,item.customerNo].some(value => String(value == null ? '' : value).trim())).length;
+            const counter = document.getElementById('uncalledCount');
+            const message = document.getElementById('uncalledMessage');
+            const text = count + ' müşteri henüz aranmadı';
+            if (counter.textContent !== String(count)) counter.textContent = String(count);
+            if (message.textContent !== text) message.textContent = text;
+            const notification = document.getElementById('uncalledNotification');
+            if (count > 0) notification.classList.remove('hidden');
+            else notification.classList.add('hidden');
+        }
+
+        function filterUncalled() {
+            activeFilterMode = 'default';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterStatus').value = 'aranmadı';
+            currentPage = 1;
+            renderTable();
+            const list = document.getElementById('customerList');
+            if (list && typeof list.scrollIntoView === 'function') list.scrollIntoView({block:'start'});
+            showToast('Aranmadı durumundaki müşteriler listelendi.');
+        }
+
+        function hasCustomerData(item) {
+            return !!item && [item.name, item.contact, item.customerNo].some(value => String(value == null ? '' : value).trim() !== '');
+        }
+
+        function matchesStatusFilter(item, statusFilter) {
+            if (!statusFilter) return true;
+            const rawStatus = String(item.status == null ? '' : item.status).trim().toLocaleLowerCase('tr-TR');
+            const rawResult = String(item.result == null ? '' : item.result).trim().toLocaleLowerCase('tr-TR');
+            if (statusFilter === "aranmadı") return isUncalledRecord(item);
+            if (statusFilter === "arandı") return rawStatus === statusFilter;
+            if (statusFilter === "satışa döndü") return getCustomerHistorySummary(item).saleCount > 0;
+            if (statusFilter === "gelecek") return rawResult.includes("gelecek") || rawResult.includes("mağaza");
+            if (statusFilter === "tekrar") return rawResult.includes("tekrar") || rawResult.includes("ara");
+            if (statusFilter === "olumsuz") return rawResult.includes("olumsuz");
+            return true;
+        }
+
+        function recordTime(value) {
+            const text = String(value == null ? '' : value).trim();
+            if (!text) return 0;
+            const match = text.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+            if (match) return new Date(+match[3], +match[2] - 1, +match[1], +(match[4] || 0), +(match[5] || 0)).getTime();
+            const parsed = new Date(text).getTime();
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+
+        function sortRecords(list, order) {
+            if (!order || order === 'default') return list;
+            const priority = item => {
+                if (order === 'uncalledFirst') return isUncalledRecord(item) ? 0 : 1;
+                if (order === 'callbackFirst') return matchesStatusFilter(item, 'tekrar') ? 0 : (isUncalledRecord(item) ? 1 : 2);
+                return 0;
+            };
+            const indexed = list.map((item, index) => ({ item, index }));
+            indexed.sort((a, b) => {
+                if (order === 'name') return String(a.item.name || '').localeCompare(String(b.item.name || ''), 'tr-TR') || a.index - b.index;
+                if (order === 'oldest') return recordTime(a.item.date) - recordTime(b.item.date) || a.index - b.index;
+                if (order === 'lastUpdated') return recordTime(b.item.lastUpdatedAt) - recordTime(a.item.lastUpdatedAt) || a.index - b.index;
+                const p = priority(a.item) - priority(b.item);
+                if (p) return p;
+                return recordTime(b.item.date) - recordTime(a.item.date) || a.index - b.index;
+            });
+            indexed.forEach((entry, i) => { list[i] = entry.item; });
+            return list;
+        }
+
+        const STATUS_CHIPS = [
+            { value: '', label: 'Tümü', color: '#64748b' },
+            { value: 'aranmadı', label: 'Aranmadı', color: '#ef4444' },
+            { value: 'tekrar', label: 'Tekrar Aranacak', color: '#9333ea' },
+            { value: 'gelecek', label: 'Mağazaya Gelecek', color: '#2563eb' },
+            { value: 'satışa döndü', label: 'Satış', color: '#059669' },
+            { value: 'olumsuz', label: 'Olumsuz', color: '#94a3b8' },
+            { value: '__missing', label: 'Eksik Bilgi', color: '#f59e0b' }
+        ];
+
+        function renderStatusChips() {
+            const host = document.getElementById('statusChips');
+            if (!host || typeof document.createElement !== 'function') return;
+            const records = allRecords.filter(hasCustomerData);
+            const current = activeFilterMode === 'missingInfo' ? '__missing' : document.getElementById('filterStatus').value;
+            const html = STATUS_CHIPS.map(chip => {
+                const count = chip.value === '__missing' ? missingInfoRecords.length : records.filter(item => matchesStatusFilter(item, chip.value)).length;
+                if (chip.value === '__missing' && !count) return '';
+                const pressed = current === chip.value;
+                return `<button type="button" class="status-chip" style="--chip-color:${chip.color}" aria-pressed="${pressed}" onclick="applyStatusChip('${chip.value}')"><span class="chip-dot" aria-hidden="true"></span>${chip.label}<span class="chip-count">${count}</span></button>`;
+            }).join('');
+            if (host.innerHTML !== html) host.innerHTML = html;
+        }
+
+        function applyStatusChip(value) {
+            currentPage = 1;
+            if (value === '__missing') { filterMissingInfo(); return; }
+            activeFilterMode = 'default';
+            document.getElementById('filterStatus').value = value;
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('crmTableBody');
+            
+            const rawTerm = document.getElementById('searchInput').value.trim();
+            const termNorm = normalizeSearchText(rawTerm);
+            const termDigits = rawTerm.replace(/\D/g, '');
+            const termDigitsNoZero = termDigits.replace(/^0+/, '');
+            
+            const statusFilter = document.getElementById('filterStatus').value.toLocaleLowerCase('tr-TR');
+            
+            let sourceData = allRecords;
+            if (activeFilterMode === 'missingInfo') {
+                sourceData = missingInfoRecords;
+            }
+
+            const filteredData = sourceData.filter(item => {
+                const hasData = (item.name && String(item.name).trim() !== "") || 
+                                (item.contact && String(item.contact).trim() !== "") || 
+                                (item.customerNo && String(item.customerNo).trim() !== "");
+                                
+                if (!hasData) return false;
+                
+                if ((activeFilterMode === 'missingInfo') && rawTerm === '') return true; 
+
+                const nameNorm = normalizeSearchText(item.name);
+                const productNorm = normalizeSearchText(item.product);
+                const categoryNorm = normalizeSearchText(item.category);
+                const customerNoNorm = normalizeSearchText(item.customerNo);
+                const noteNorm = normalizeSearchText(item.note);
+
+                const rawContact = String(item.contact || "");
+                const contactDigits = rawContact.replace(/\D/g, '');
+                const contactDigitsNoZero = contactDigits.replace(/^0+/, '');
+
+                let matchesSearch = rawTerm === "";
+                if (!matchesSearch) {
+                    const textMatch = nameNorm.includes(termNorm) || 
+                                      customerNoNorm.includes(termNorm) || 
+                                      productNorm.includes(termNorm) || 
+                                      categoryNorm.includes(termNorm) ||
+                                      noteNorm.includes(termNorm) ||
+                                      getReferralHistory(item).some(entry => [entry.customerNo, entry.product, entry.category, entry.note].some(value => normalizeSearchText(value).includes(termNorm)));
+
+                    let phoneMatch = false;
+                    if (termDigits.length >= 2) {
+                        phoneMatch = contactDigits.includes(termDigits) ||
+                                     (termDigitsNoZero !== "" && contactDigitsNoZero.includes(termDigitsNoZero)) ||
+                                     (contactDigitsNoZero !== "" && termDigitsNoZero.includes(contactDigitsNoZero));
+                    } else if (rawTerm.length > 0) {
+                        phoneMatch = normalizeSearchText(rawContact).includes(termNorm);
+                    }
+
+                    matchesSearch = textMatch || phoneMatch;
+                }
+                
+                if (activeFilterMode === 'missingInfo') {
+                    return matchesSearch;
+                }
+
+                return matchesSearch && matchesStatusFilter(item, statusFilter);
+            });
+
+            sortRecords(filteredData, document.getElementById('sortOrder') ? document.getElementById('sortOrder').value : 'default');
+            currentFilteredData = filteredData;
+            renderStatusChips();
+
+            if(filteredData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-16 text-slate-400 bg-slate-50/50 rounded-xl m-4 border border-dashed border-slate-200">
+                    <div class="flex flex-col items-center justify-center gap-3">
+                        <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-slate-300">
+                            <i class="fas fa-folder-open text-2xl"></i>
+                        </div>
+                        <p class="font-bold text-slate-500">Kayıt Bulunamadı</p>
+                    </div>
+                </td></tr>`;
+                updatePaginationControls(0);
+                if (activeFilterMode === 'missingInfo' && missingInfoRecords.length === 0) activeFilterMode = 'default';
+                return;
+            }
+
+            const totalRecords = filteredData.length;
+            const totalPages = Math.ceil(totalRecords / rowsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = 1;
+
+            const pageData = filteredData.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
+            
+            const fragment = document.createDocumentFragment();
+
+            pageData.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                let statusBadge = '', statusColor = '#e2e8f0'; 
+                const displayStatus = String(item.status == null ? '' : item.status).trim().toLocaleLowerCase('tr-TR');
+
+                if (displayStatus === 'arandı') {
+                    statusBadge = '<span class="status-badge bg-yellow-100 text-yellow-800 border border-yellow-200"><span class="w-2 h-2 rounded-full bg-yellow-500"></span> ARANDI</span>'; statusColor = '#eab308';
+                } else if (!displayStatus || displayStatus === 'aranmadı') {
+                    statusBadge = '<span class="status-badge bg-red-100 text-red-800 border border-red-200"><span class="w-2 h-2 rounded-full bg-red-500"></span> ARANMADI</span>'; statusColor = '#ef4444';
+                }
+                
+                tr.className = String(item.isOrder).toLowerCase() === 'evet' ? 'bg-emerald-50/40 hover:bg-emerald-50 transition duration-200' : 'hover:bg-slate-50 transition duration-200';
+                
+                const safeName = escapeHTML(item.name || "Müşteri");
+                const initials = safeName.replace(/[^a-zA-ZğüşıöçĞÜŞİÖÇ\s]/g, '').trim().split(/\s+/).map(n => n ? n[0] : '').join('').substring(0, 2).toUpperCase() || "M";
+                const originalIndex = allRecords.findIndex(r => r === item); 
+                const historySummary = getCustomerHistorySummary(item);
+
+                tr.innerHTML = `
+                    <td data-label="Müşteri" class="pl-6 md:pl-8">
+                        <div class="customer-identity flex items-center gap-4">
+                            <div class="avatar-initials shrink-0">${initials}</div>
+                            <div>
+                                <div class="customer-name font-bold text-slate-800 text-base">${safeName}</div>
+                                ${item.customerNo ? `<div class="customer-meta text-[10px] text-indigo-400 font-mono font-bold mt-0.5">#${escapeHTML(item.customerNo)}</div>` : ''}
+                                <div class="customer-meta text-xs text-slate-400 font-medium mt-0.5">${escapeHTML(item.date)}</div>
+                                ${item.lastUpdatedAt ? `<div class="customer-meta text-xs text-slate-500 mt-0.5">Son işlem: ${escapeHTML(item.lastUpdatedAt)}</div>` : ''}
+                                ${historySummary.referralCount > 1 ? `<button type="button" onclick="openEditModal(${originalIndex})" class="customer-history-link text-xs text-indigo-600 font-semibold underline underline-offset-2 mt-2 text-left">${historySummary.referralCount} yönlendirme · Geçmişi gör</button>` : ''}
+                            </div>
+                        </div>
+                    </td>
+                    <td data-label="İletişim">
+                        <div class="customer-contact text-sm font-semibold text-slate-600 flex items-center justify-end md:justify-start gap-2 flex-wrap">
+                            <span>${escapeHTML(item.contact) || '-'}</span> 
+                            ${item.contact ? `
+                                <a href="${getWhatsAppUrl(item.contact, item.name, item.product, item.category)}" target="_blank" class="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white rounded-full transition shadow-sm border border-emerald-200" title="WhatsApp Mesajı Gönder"><i class="fab fa-whatsapp text-base"></i></a>
+                                <a href="tel:${escapeHTML(item.contact).replace(/[^\d+]/g, '')}" class="md:hidden w-8 h-8 flex items-center justify-center bg-indigo-50 text-indigo-600 rounded-full border border-indigo-100" title="Ara"><i class="fas fa-phone"></i></a>
+                            ` : ''}
+                        </div>
+                    </td>
+                    <td data-label="Ürün">
+                        <div class="customer-product flex flex-col items-end md:items-start">
+                            <div class="text-sm text-slate-700 font-bold">${escapeHTML(item.category)}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">${escapeHTML(item.product) || '-'}</div>
+                        </div>
+                    </td>
+                    <td data-label="Durum">
+                        <div class="customer-result flex flex-col gap-2 items-end md:items-start w-full">
+                            ${statusBadge}
+                            ${item.result ? `<span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded border border-slate-200">${escapeHTML(item.result)}</span>` : ''}
+                            ${historySummary.previousSaleCount ? '<span class="text-xs font-semibold text-emerald-700">Önceki satış var</span>' : ''}
+                        </div>
+                    </td>
+                    <td data-label="Satış">
+                        ${historySummary.saleCount ? 
+                            `<div class="customer-sale flex flex-col items-end md:items-start gap-1">
+                                <span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1"><i class="fas fa-check-circle"></i> ${historySummary.saleCount} SATIŞ</span>
+                                ${historySummary.totalRevenue > 0
+                                    ? `<span class="text-emerald-600 font-bold text-sm tracking-tight">${formatMoney(historySummary.totalRevenue)}</span>
+                                <span class="text-[10px] text-slate-400">Seçili ay toplamı</span>`
+                                    : `<span class="amount-missing-badge"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> Tutar eksik</span>`}
+                            </div>` : 
+                            `<span class="text-slate-300 text-xs font-bold">-</span>`
+                        }
+                    </td>
+                    <td data-label="İşlem" class="pr-6 md:pr-8">
+                        <button onclick="openEditModal(${originalIndex})" class="mobile-action-btn md:w-auto bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 hover:shadow-md hover:-translate-y-0.5 p-2.5 px-4 rounded-xl transition-all shadow-sm text-sm font-bold flex items-center gap-2 group">
+                            <i class="fas fa-pen-to-square"></i> <span class="md:hidden lg:inline">Düzenle</span>
+                        </button>
+                    </td>
+                `;
+                
+                // Mobil kart şeridi: satışta yeşil, aksi halde aranma durumu rengi.
+                if (tr.style && typeof tr.style.setProperty === 'function') {
+                    tr.style.setProperty('--row-accent', historySummary.saleCount ? '#10b981' : statusColor);
+                }
+                fragment.appendChild(tr);
+            });
+
+            tbody.innerHTML = '';
+            tbody.appendChild(fragment);
+            updatePaginationControls(totalRecords);
+        }
+
+        function updatePaginationControls(totalRecords) {
+            document.getElementById('recordCountInfo').textContent = `${totalRecords} kayıt bulundu`;
+            document.getElementById('pageInfo').textContent = `${currentPage} / ${Math.ceil(totalRecords / rowsPerPage) || 1}`;
+            document.getElementById('btnPrev').disabled = currentPage === 1;
+            document.getElementById('btnNext').disabled = currentPage >= (Math.ceil(totalRecords / rowsPerPage) || 1);
+        }
+
+        function changePage(dir) { currentPage += dir; renderTable(); }
+
+        function openEditModal(index) {
+            document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
+            isDuplicateConfirmed = false;
+            pendingSubmitAfterConfirm = false;
+            duplicateConfirmation = null;
+            const item = allRecords[index];
+            if(!item) return;
+            renderCustomerHistory(item);
+
+            ['m_rowIndex','m_sheetName','m_branch','m_date','m_name','m_contact','m_category','m_product','m_customerNo'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.value = item[id.replace('m_','')] || '';
+            });
+
+            const waBtn = document.getElementById('m_whatsappBtn');
+            if (waBtn) {
+                waBtn.href = getWhatsAppUrl(item.contact, item.name, item.product, item.category);
+            }
+            
+            const st = String(item.status == null ? '' : item.status).trim().toLocaleLowerCase('tr-TR');
+            const stEl = document.getElementById('m_status');
+            stEl.value = '';
+            for(let opt of stEl.options) { if(opt.value.toLocaleLowerCase('tr-TR') === st) stEl.value = opt.value; }
+
+            document.getElementById('m_result').value = item.result || ''; 
+            document.getElementById('m_note').value = item.note || ''; 
+            document.getElementById('m_isOrder').value = item.isOrder || ''; 
+            document.getElementById('m_amount').value = getRevenue(item) || '';
+
+            window.updateModalFlow(); 
+            toggleAmount(); 
+            
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            const title = document.getElementById('editModalTitle');
+            if (title && typeof title.focus === 'function') title.focus({preventScroll:true});
+            const scrollArea = document.getElementById('editModalScroll');
+            scrollArea.scrollTop = 0;
+            scrollArea.scrollLeft = 0;
+            setTimeout(() => {
+                modal.firstElementChild.classList.remove('translate-y-full');
+                scrollArea.scrollTop = 0;
+            }, 10);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeEditModal() { 
+            isDuplicateConfirmed = false;
+            pendingSubmitAfterConfirm = false;
+            const modal = document.getElementById('editModal');
+            modal.firstElementChild.classList.add('translate-y-full');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+            }, 300);
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto'; 
+            textarea.style.height = (textarea.scrollHeight) + 'px'; 
+        }
+
+        document.getElementById('editForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
+
+            const els = {
+                status: document.getElementById('m_status'),
+                result: document.getElementById('m_result'),
+                order: document.getElementById('m_isOrder'),
+                amount: document.getElementById('m_amount'),
+                customerNo: document.getElementById('m_customerNo')
+            };
+
+            const vals = {
+                status: els.status.value, result: els.result.value,
+                order: els.order.value, amount: els.amount.value,
+                customerNo: els.customerNo.value.trim()
+            };
+            const noteEl = document.getElementById('m_note');
+            if (requiresStaffNote(vals.result) && !noteEl.value.trim()) {
+                noteEl.classList.add('input-error');
+                noteEl.focus();
+                showToast('Her görüşme sonucu için görüşme notu zorunludur.', 'error');
+                return;
+            }
+
+            if (vals.status === 'arandı' && hasCallbackNote(noteEl.value)) {
+                vals.result = 'Tekrar Aranacak';
+                vals.order = 'Hayır';
+                vals.amount = '';
+            }
+
+            if (vals.result === 'Satışa Döndü') {
+                vals.order = 'Evet';
+                els.order.value = 'Evet';
+                els.order.disabled = true;
+                els.amount.disabled = false;
+                els.amount.required = true;
+            }
+
+            if(!vals.status) {
+                els.status.classList.add('input-error'); showToast("Aranma Durumunu seçiniz.", "error"); return;
+            }
+
+            if(vals.status === 'arandı' && !vals.result) { 
+                els.result.classList.add('input-error'); showToast("Görüşme Sonucunu seçiniz.", "error"); return; 
+            }
+
+            if (vals.status === 'arandı' && !els.order.disabled && !vals.order) {
+                els.order.classList.add('input-error'); showToast("Satış Onay Durumunu (Evet / Hayır) seçiniz.", "error"); return;
+            }
+
+            if (vals.order === 'Evet') {
+                const numAmt = parseCurrency(vals.amount);
+                if (!vals.amount || !Number.isFinite(numAmt) || numAmt <= 0) {
+                    els.amount.classList.add('input-error'); els.amount.focus();
+                    showToast("Satış tutarı zorunludur ve sıfırdan büyük olmalıdır.", "error"); return;
+                }
+                if (!vals.customerNo) {
+                    els.customerNo.classList.add('input-error'); showToast("Satış yapıldığında Müşteri No girmek zorunludur!", "error"); return;
+                }
+            }
+
+            let resultToSend = vals.result;
+            let finalIsOrder = vals.order || 'Hayır';
+            let finalAmount = vals.amount;
+
+            if (resultToSend !== 'Satışa Döndü' || finalIsOrder !== 'Evet') { 
+                finalIsOrder = 'Hayır'; 
+                finalAmount = ''; 
+            }
+
+            let numericAmount = "";
+            if (finalIsOrder === 'Evet') {
+                numericAmount = parseCurrency(finalAmount);
+                if (isNaN(numericAmount) || numericAmount === null) {
+                    numericAmount = 0;
+                }
+            }
+
+            // Mükerrer satış kontrolü: Aynı müşteriye bu ay aynı tutarda satış işlenmiş mi?
+            const saleConfirmation = duplicateConfirmation && duplicateConfirmation.signature === saleCandidateSignature('edit') ? duplicateConfirmation.key : undefined;
+            if (finalIsOrder === 'Evet' && numericAmount > 0) {
+                const dup = findDuplicateSale(numericAmount);
+                if (dup && saleConfirmation !== dup.duplicateKey) {
+                    showDuplicateWarning(dup, true);
+                    return;
+                }
+            }
+            
+            let finalCategory = document.getElementById('m_category').value;
+            if (finalCategory === "LİMİT ÖĞREN") {
+                finalCategory = "'" + finalCategory; 
+            }
+
+            const rowIndexStr = document.getElementById('m_rowIndex').value;
+            const formData = {
+                rowIndex: rowIndexStr, sheetName: document.getElementById('m_sheetName').value,
+                branch: document.getElementById('m_branch').value, date: document.getElementById('m_date').value,
+                name: document.getElementById('m_name').value, contact: document.getElementById('m_contact').value,
+                category: finalCategory, product: document.getElementById('m_product').value,
+                status: vals.status, result: vals.result === 'Beklemede' ? '' : vals.result, 
+                note: document.getElementById('m_note').value, 
+                isOrder: finalIsOrder, amount: numericAmount, 
+                customerNo: vals.customerNo
+            };
+
+            closeEditModal();
+            const key = recordSaveKey(formData);
+            const targetIndex = allRecords.findIndex(record => recordSaveKey(record) === key);
+            const previousRecord = targetIndex !== -1 ? allRecords[targetIndex] : null;
+            if (targetIndex !== -1) {
+                allRecords[targetIndex] = { ...allRecords[targetIndex], ...formData };
+                updateDashboardMetrics(); renderTable();
+                checkUncalledCustomers(allRecords); checkMissingInfo(allRecords);
+            }
+            showToast('Değişiklikler ekrana uygulandı; arka planda kaydediliyor.');
+            saveCustomerInBackground(formData, {duplicateConfirmation: saleConfirmation, previousRecord});
+
+        });
+
+        let pendingSale = null;
+        let saleSaving = false;
+        let saleBlocked = false;
+        let saleRetryTimer = null;
+        let saleRetryCount = 0;
+        function getDefaultSaleDate() {
+            return dateInSaleMonth(getCurrentSalePeriod().dateTime, document.getElementById('monthFilter').value);
+        }
+        function dateInSaleMonth(dateTime, selectedMonth) {
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth) || selectedMonth === dateTime.slice(0, 7)) return dateTime;
+            const lastDay = new Date(selectedMonth + '-01T00:00:00Z');
+            lastDay.setUTCMonth(lastDay.getUTCMonth() + 1, 0);
+            const day = Math.min(Number(dateTime.slice(8, 10)), lastDay.getUTCDate());
+            return `${selectedMonth}-${String(day).padStart(2, '0')}${dateTime.slice(10)}`;
+        }
+        function openAddSale() {
+            if (!currentBranch) return;
+            if (!pendingSale) {
+                document.getElementById('addSaleForm').reset();
+                document.getElementById('sale_branch').value = currentBranch;
+                document.getElementById('sale_date').value = getDefaultSaleDate();
+                document.getElementById('sale_month').value = document.getElementById('sale_date').value.slice(0, 7);
+                [['category',CATEGORIES],['media',MEDIAS]].forEach(([key,values]) => {
+                    document.getElementById('sale_'+key).innerHTML = '<option value="">Seçiniz...</option>' + values.map(value => '<option>'+escapeHTML(value)+'</option>').join('');
+                });
+                document.getElementById('saleFields').disabled = false;
+                document.getElementById('saleMessage').textContent = '';
+            }
+            updateAddSaleDestination();
+            document.getElementById('addModal').classList.remove('hidden');
+        }
+        function closeAddSale() { document.getElementById('addModal').classList.add('hidden'); }
+        function updateAddSaleDestination() {
+            const dateInput = document.getElementById('sale_date');
+            document.getElementById('addSaleDestination').textContent = currentBranch + ' · ' +
+                (pendingSale ? pendingSale.targetSheetName : dateInput.value && dateInput.validity?.valid !== false ? getCurrentSalePeriod(dateInput.value).sheetName : 'Satış tarihi seçin');
+        }
+        document.getElementById('sale_month').addEventListener('change', () => {
+            const date = document.getElementById('sale_date');
+            const month = document.getElementById('sale_month').value;
+            if (month) date.value = dateInSaleMonth(date.value || getCurrentSalePeriod().dateTime, month);
+            updateAddSaleDestination();
+        });
+        document.getElementById('sale_date').addEventListener('change', event => {
+            document.getElementById('sale_month').value = event.target.value.slice(0, 7);
+            updateAddSaleDestination();
+        });
+        document.getElementById('addSaleForm').addEventListener('submit', async event => {
+            event.preventDefault();
+            if (saleSaving) return;
+            const message = document.getElementById('saleMessage');
+            if (!pendingSale) {
+                const data = {branch:currentBranch};
+                for (const key of ['date','name','contact','customerNo','amount','category','media','product','note']) {
+                    data[key] = document.getElementById('sale_'+key).value.trim();
+                    if (!data[key] && key !== 'customerNo' && key !== 'amount') { message.textContent = 'Zorunlu alanları doldurun.'; return; }
+                }
+                if (data.amount && (!(Number(data.amount)>0) || !Number.isFinite(Number(data.amount)))) { message.textContent = 'Geçerli satış tutarı girin.'; return; }
+                if (data.contact.replace(/\D/g,'').length<10) { message.textContent = 'Geçerli telefon girin.'; return; }
+                if (hasCallbackNote(data.note)) { message.textContent = 'Ulaşılamama notuyla satış eklenemez.'; return; }
+                const period = getCurrentSalePeriod(data.date);
+                pendingSale = {action:'addSale',data,token:sessionStorage.getItem('authToken'),
+                    targetMonth:period.month,targetSheetName:period.sheetName,
+                    operationId:'sale2-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)};
+                saleRetryCount = 0;
+                saleBlocked = false;
+            }
+            await sendPendingSale();
+        });
+
+        async function sendPendingSale() {
+            if (!pendingSale || saleSaving) return;
+            clearTimeout(saleRetryTimer); saleRetryTimer = null;
+            const operation = pendingSale;
+            const message = document.getElementById('saleMessage');
+            saleBlocked = false;
+            saleSaving = true;
+            document.getElementById('saleFields').disabled = true;
+            document.getElementById('saleSubmit').disabled = true;
+            document.getElementById('saleSubmit').textContent = 'Kaydediliyor…';
+            message.textContent = 'Müşteri kaydediliyor... Bu pencereyi kapatıp paneli kullanabilirsiniz.';
+            try {
+                const result = await safeFetch(operation);
+                if (!result || !['success','duplicate','error'].includes(result.status)) {
+                    throw Object.assign(new Error('Kayıt yanıtı eksik.'), {retryable:true});
+                }
+                if (result.retryable) throw Object.assign(new Error(result.message || 'Kayıt kontrol ediliyor.'), {retryable:true});
+                if (result.status !== 'success') {
+                    console.warn('Müşteri kaydı durdu:', result.code || 'SALE_ERROR', result.stage || '', result.diagnostic && result.diagnostic.message || result.message || '');
+                    // Yazma başlamışsa kimliği sakla: izin düzeltildikten sonra aynı işlem kontrol edilir.
+                    if (!result.operationPending) pendingSale = null;
+                    document.getElementById('saleFields').disabled = !!pendingSale;
+                    throw Object.assign(new Error(result.message || 'Müşteri kaydedilemedi.'), {retryable:false});
+                }
+                pendingSale = null;
+                saleRetryCount = 0;
+                if (currentBranch === operation.data.branch) {
+                    closeAddSale();
+                    showToast('Müşteri şubenize yeni satır olarak eklendi.');
+                    document.getElementById('monthFilter').value = result.month || operation.targetMonth;
+                    recordsRequestVersion++; activeRecordsRequest = null;
+                    refreshData(false,true,true);
+                }
+            } catch(error) {
+                if (pendingSale && error.retryable !== false) {
+                    console.warn('Müşteri kaydı yeniden denenecek:', error.message);
+                    message.textContent = 'Bağlantı bekleniyor. Kaydınız arka planda otomatik tamamlanacak; paneli kullanabilirsiniz.';
+                    const delay = Math.min(60000, 5000 * Math.pow(2, Math.min(saleRetryCount++,4)));
+                    saleRetryTimer = setTimeout(() => sendPendingSale(), delay);
+                } else {
+                    saleBlocked = !!pendingSale;
+                    message.textContent = error.message;
+                }
+            } finally {
+                saleSaving = false;
+                document.getElementById('saleSubmit').disabled = false;
+                document.getElementById('saleSubmit').textContent = pendingSale ? 'Kaydı kontrol et' : 'Satışı Kaydet';
+            }
+        }
+
+        function exportToExcel() {
+            if (!currentFilteredData || currentFilteredData.length === 0) {
+                showToast("Excel'e aktarılacak kayıt bulunamadı.", "error");
+                return;
+            }
+
+            showToast("Excel dosyası hazırlanıyor...");
+
+            const exportData = currentFilteredData.map(item => {
+                const summary = getCustomerHistorySummary(item);
+                return {
+                    "Tarih": item.date || "",
+                    "Şube": item.branch || "",
+                    "Kayıt Ayı": item.sheetName || "",
+                    "Müşteri No": item.customerNo || "",
+                    "Ad Soyad": item.name || "",
+                    "Telefon": item.contact || "",
+                    "Kaynak": item.media || "",
+                    "Kategori": String(item.category || "").replace(/^'/, ''),
+                    "Ürün İlgisi": item.product || "",
+                    "Aranma Durumu": item.status ? item.status.toLocaleUpperCase('tr-TR') : "ARANMADI",
+                    "Görüşme Sonucu": item.result || "",
+                    "Görüşme Notu": item.note || "",
+                    "Satış Yapıldı mı?": summary.saleCount ? "Evet" : (item.isOrder || "Hayır"),
+                    "Satış Adedi (ay)": summary.saleCount || 0,
+                    "Tutar (₺)": Math.round(summary.totalRevenue * 100) / 100,
+                    "Son İşlem": item.lastUpdatedAt || ""
+                };
+            });
+
+            const worksheet = XLSX.utils.json_to_sheet(exportData);
+            const wscols = [{wch: 17}, {wch: 16}, {wch: 13}, {wch: 13}, {wch: 24}, {wch: 15}, {wch: 14}, {wch: 20}, {wch: 28}, {wch: 14}, {wch: 24}, {wch: 40}, {wch: 12}, {wch: 10}, {wch: 14}, {wch: 17}];
+            worksheet['!cols'] = wscols;
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Müşteri Listesi");
+
+            const safeBranchName = currentBranch ? currentBranch.replace(/\s+/g, '_') : "HedefAVM";
+            const dateStr = new Date().toISOString().split('T')[0];
+            XLSX.writeFile(workbook, `Musteri_Listesi_${safeBranchName}_${dateStr}.xlsx`);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('src/index.html','utf8');const source=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('const API_URL'));
+let id=0;const timers=new Map(),elements=new Map(),calls=[];
+const el=key=>{if(!elements.has(key))elements.set(key,{value:'',innerHTML:'',textContent:'',addEventListener(){},classList:{add(){},remove(){},contains(){return true;}}});return elements.get(key);};
+const context=vm.createContext({console:{warn(){}},navigator:{onLine:true},window:{addEventListener(){}},document:{getElementById:el,addEventListener(){}},sessionStorage:{getItem:()=> 'token'},setTimeout(fn,ms){timers.set(++id,{fn,ms});return id;},clearTimeout:key=>timers.delete(key),AbortController});
+vm.runInContext(source,context);const run=code=>vm.runInContext(code,context);
+context.safeFetch=payload=>new Promise((resolve,reject)=>calls.push({payload,resolve,reject}));context.refreshData=async()=>{};
+const data="{branch:'Gebze Şubesi',sheetName:'EKİM 2026',rowIndex:2,note:'Son not',amount:100}";
+(async()=>{
+ const first=run('saveCustomerInBackground('+data+')');await Promise.resolve();calls[0].reject(Error('timeout'));await first;
+ const state=run('Array.from(customerSaves.values())[0]');assert.ok(timers.has(state.retryTimer));assert.equal(state.blocked,false);
+ const retry=timers.get(state.retryTimer).fn();await Promise.resolve();assert.equal(calls.length,2);assert.equal(calls[1].payload.operationId,calls[0].payload.operationId);assert.equal(calls[1].payload.sequence,calls[0].payload.sequence);
+ calls[1].resolve({status:'success'});await retry;assert.equal(run('customerSaves.size'),0);
+ const lost=run('saveCustomerInBackground('+data+')');await Promise.resolve();calls[2].reject(Error('response lost'));await lost;
+ const lostState=run('Array.from(customerSaves.values())[0]');run('reconcileCustomerSaves(['+data+'])');assert.equal(run('customerSaves.size'),0);assert.ok(!timers.has(lostState.retryTimer));
+ context.navigator.onLine=false;await run('saveCustomerInBackground('+data+')');assert.equal(calls.length,3);assert.equal(run('customerSaves.size'),1);
+ context.navigator.onLine=true;run('resumeCustomerSync();resumeCustomerSync()');await Promise.resolve();assert.equal(calls.length,4);calls[3].resolve({status:'success'});await run('Array.from(customerSaves.values())[0].promise');
+ const old=run('saveCustomerInBackground('+data+')');await Promise.resolve();calls[4].reject(Error('offline'));await old;const oldState=run('Array.from(customerSaves.values())[0]');
+ const latest=run("saveCustomerInBackground({..."+data+",note:'Yeni not'})");await Promise.resolve();assert.ok(!timers.has(oldState.retryTimer));await run('sendCustomerSave(recordSaveKey('+data+'),'+ 'null'+')');assert.equal(calls.length,6);
+ calls[5].resolve({status:'success'});await latest;
+ assert.ok(!html.includes('Değişiklikler henüz eşitlenmedi'));
+ const invalid=run('saveCustomerInBackground('+data+')');await Promise.resolve();calls[6].resolve({status:'error',message:'Görüşme notu zorunludur.'});await invalid;
+ const invalidState=run('Array.from(customerSaves.values())[0]');assert.equal(invalidState.blocked,true);assert.ok(!timers.has(invalidState.retryTimer));
+ console.log('PASS: automatic retry; stable operation identity; server reconciliation; offline resume; no parallel duplicate send; replaced edit cancels old retry; hidden technical row errors; validation does not retry forever.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
