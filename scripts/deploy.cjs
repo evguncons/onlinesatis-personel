@@ -33,6 +33,28 @@ function run(cmd, cmdArgs, options = {}) {
 }
 
 const mode = has('--live') ? 'live' : 'push';
+const execUrl = `https://script.google.com/macros/s/${config.deploymentId}/exec`;
+
+async function postExec(body) {
+  const res = await fetch(execUrl + '?_request=' + Date.now(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
+  const text = await res.text();
+  try { return JSON.parse(text); } catch (_) { throw new Error(`Beklenmeyen yanıt (HTTP ${res.status}).`); }
+}
+
+(async () => {
+// GÜVENLİK: CI (--no-secrets) gizli dosyayı göndermez. Canlıda henüz yeni sistem yoksa (şifreler, tablo
+// kimlikleri Script Properties'e taşınmadıysa) canlıya çıkmak girişleri bozar; bu durumda yayın atlanır.
+if (mode === 'live' && has('--no-secrets')) {
+  run('clasp', ['list-deployments']); // CLASPRC_JSON geçerli mi?
+  let live;
+  try { live = await postExec({ action: 'getAppVersion' }); } catch (error) { live = { message: error.message }; }
+  if (!(live && typeof live.version === 'string' && !live.version.startsWith('__'))) {
+    const msg = 'Canlıda henüz yeni sistem yok; ilk canlı yayın yerelden "npm run deploy" ile yapılmalı. Bu yayın atlandı.';
+    console.log(process.env.GITHUB_ACTIONS ? `::warning::${msg}` : msg);
+    process.exit(0);
+  }
+  console.log(`Canlı sürüm ${live.version}: yeni sistem çalışıyor, CI yayını güvenli.`);
+}
 
 if (!has('--skip-tests')) run(process.execPath, ['tests/run-all.cjs']);
 run(process.execPath, ['scripts/build.cjs', ...(has('--no-secrets') ? ['--no-secrets'] : [])]);
@@ -54,17 +76,14 @@ if (mode === 'live') {
   // Streamlit (GitHub kökündeki index.html) aynı sürümle güncellenir; sunucu ve arayüz birlikte yayına çıkar.
   fs.copyFileSync(path.join(root, 'build', 'index.html'), path.join(root, 'index.html'));
   console.log('Kökteki index.html (Streamlit) ' + version + ' sürümüyle güncellendi.');
-  smokeCheck(version).catch(error => { console.error('\nCANLI KONTROL BAŞARISIZ: ' + error.message); process.exit(1); });
+  try { await smokeCheck(version); }
+  catch (error) { console.error('\nCANLI KONTROL BAŞARISIZ: ' + error.message); process.exit(1); }
 }
+})();
 
 // Canlı /exec adresine şifresiz, zararsız istekler: sürüm doğru mu, gizli ayarlar okunabiliyor mu?
 async function smokeCheck(expectedVersion) {
-  const url = `https://script.google.com/macros/s/${config.deploymentId}/exec`;
-  const post = async body => {
-    const res = await fetch(url + '?_request=' + Date.now(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
-    const text = await res.text();
-    try { return JSON.parse(text); } catch (_) { throw new Error(`Beklenmeyen yanıt (HTTP ${res.status}).`); }
-  };
+  const post = postExec;
   let versionResult;
   for (let attempt = 0; attempt < 6; attempt++) {
     versionResult = await post({ action: 'getAppVersion' });
