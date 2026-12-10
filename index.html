@@ -596,6 +596,12 @@
             #mainApp .custom-table tr.crm-row.is-sale td { background:rgba(236,253,245,.45); }
             #mainApp .custom-table tr.crm-row:hover td { background:#fff7fb; }
             #crmTableBody .contact-tel { display:none; }
+            #mainApp .custom-table td:first-child { min-width:290px; }
+            #mainApp .custom-table td:nth-child(2) { white-space:nowrap; }
+            #mainApp .custom-table td:nth-child(3) { max-width:320px; }
+            #crmTableBody .customer-meta { white-space:nowrap; }
+            #crmTableBody .sale-count, #crmTableBody .amount-missing-badge { white-space:nowrap; }
+            #crmTableBody .customer-item { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
         }
         @media (max-width:1024px) {
             #crmTableBody .customer-name { font-size:16px; }
@@ -1134,7 +1140,7 @@
     <script>
         const API_URL = 'https://script.google.com/macros/s/AKfycbwQ7j5NSTaojKhdVKPehsYKqZSCljBBzvywmCf8S7ZXSAYjz3OsXUOMG-9NnMZdRzht/exec';
         // Dağıtım betiği (npm run deploy / GitHub Actions) bu değeri sürüm kimliğiyle değiştirir.
-        const APP_VERSION = '20261210-1112-dbce075';
+        const APP_VERSION = '20261210-1127-e02adf4';
         
         const FALLBACK_BRANCHES = [
             'İnegöl Şubesi', 'Paşabahçe Şubesi', 'Çekmeköy Şubesi',
@@ -2688,7 +2694,7 @@
                     <td data-label="Ürün">
                         <div class="customer-product flex flex-col">
                             <div class="customer-category">${escapeHTML(item.category) || '-'}</div>
-                            <div class="customer-item">${escapeHTML(item.product) || '-'}</div>
+                            <div class="customer-item" title="${escapeHTML(item.product)}">${escapeHTML(item.product) || '-'}</div>
                         </div>
                     </td>
                     <td data-label="Durum">
