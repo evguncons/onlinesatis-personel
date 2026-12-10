@@ -551,6 +551,89 @@
             #mainApp .crm-head-actions .crm-add { width:44px; padding:0; }
         }
         @media (max-width:340px) { .kpi-grid { grid-template-columns:minmax(0,1fr); } }
+
+        /* ============================================================
+           Tablo ve kart iyileştirmesi (mevcut kimlik korunur)
+           ============================================================ */
+        #crmTableBody .status-badge { gap:6px; padding:4px 10px; font-size:12px; font-weight:700; letter-spacing:0; text-transform:none; box-shadow:none; border:1px solid transparent; white-space:nowrap; line-height:1.4; }
+        #crmTableBody .status-dot { width:7px; height:7px; border-radius:50%; background:currentColor; flex-shrink:0; }
+        .st-red { background:#fef2f2; color:#b91c1c; border-color:#fecaca !important; }
+        .st-yellow { background:#fefce8; color:#a16207; border-color:#fde68a !important; }
+        .st-green { background:#ecfdf5; color:#047857; border-color:#a7f3d0 !important; }
+        .st-purple { background:#faf5ff; color:#7e22ce; border-color:#e9d5ff !important; }
+        .st-blue { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe !important; }
+        .st-gray { background:#f8fafc; color:#475569; border-color:#e2e8f0 !important; }
+        #crmTableBody .customer-name { font-size:15px; font-weight:700; color:#1e293b; line-height:1.35; }
+        #crmTableBody .customer-meta { font-size:12.5px; font-weight:500; color:#64748b; line-height:1.55; font-variant-numeric:tabular-nums; }
+        #crmTableBody .customer-no { font-weight:700; color:#475569; margin-right:6px; }
+        #crmTableBody .customer-history-link { margin-top:4px; padding:0; border:0; background:none; color:#db2777; font-size:12.5px; font-weight:600; text-decoration:underline; text-underline-offset:3px; text-align:left; cursor:pointer; }
+        #crmTableBody .customer-history-link:hover { color:#9d174d; }
+        #crmTableBody .customer-phone { font-size:14px; font-weight:600; color:#334155; font-variant-numeric:tabular-nums; white-space:nowrap; }
+        #crmTableBody .contact-wa, #crmTableBody .contact-tel { width:32px; height:32px; flex-shrink:0; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; transition:background-color .15s, color .15s; }
+        #crmTableBody .contact-wa { background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; font-size:15px; }
+        #crmTableBody .contact-wa:hover { background:#10b981; color:#fff; }
+        #crmTableBody .contact-tel { background:#fdf2f8; color:#db2777; border:1px solid #fbcfe8; }
+        #crmTableBody .customer-category { font-size:14px; font-weight:700; color:#334155; line-height:1.4; }
+        #crmTableBody .customer-item { font-size:12.5px; color:#64748b; line-height:1.5; margin-top:1px; }
+        #crmTableBody .customer-note { font-size:12px; font-weight:600; color:#64748b; }
+        #crmTableBody .customer-note.is-ok { color:#047857; }
+        #crmTableBody .sale-amount { font-size:15px; font-weight:800; color:#059669; letter-spacing:-.01em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+        #crmTableBody .sale-count { font-size:12px; font-weight:500; color:#94a3b8; }
+        #crmTableBody .sale-none { color:#cbd5e1; font-weight:700; }
+        #crmTableBody .edit-row-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:0 14px; border-radius:12px; border:1px solid #e2e8f0; background:#fff; color:#475569; font-size:13.5px; font-weight:700; box-shadow:0 1px 2px rgba(15,23,42,.05); transition:background-color .15s, color .15s, border-color .15s, transform .15s; }
+        #crmTableBody .edit-row-btn:hover { background:#fdf2f8; color:#db2777; border-color:#fbcfe8; }
+        #crmTableBody .edit-row-btn:active { transform:scale(.96); }
+
+        @media (min-width:1025px) {
+            #mainApp .custom-table th { padding:14px 20px; font-size:11.5px; color:#9d174d; border-bottom:1px solid #fce7f3; white-space:nowrap; }
+            #mainApp .custom-table th:first-child { padding-left:32px; }
+            #mainApp .custom-table th:last-child { padding-right:32px; text-align:right; }
+            #mainApp .custom-table td { padding:16px 20px; border-bottom:1px solid #fdf2f8; }
+            #mainApp .custom-table td:first-child { padding-left:32px; }
+            #mainApp .custom-table td:last-child { padding-right:32px; text-align:right; }
+            #mainApp .custom-table .avatar-initials { width:40px; height:40px; border-radius:12px; font-size:14px; box-shadow:0 3px 8px -3px rgba(236,72,153,.45); }
+            #mainApp .custom-table .customer-identity { gap:14px; }
+            #mainApp .custom-table tr.crm-row.is-sale td { background:rgba(236,253,245,.45); }
+            #mainApp .custom-table tr.crm-row:hover td { background:#fff7fb; }
+            #crmTableBody .contact-tel { display:none; }
+        }
+        @media (max-width:1024px) {
+            #crmTableBody .customer-name { font-size:16px; }
+            #crmTableBody .customer-phone { font-size:16px; }
+            #crmTableBody .contact-wa, #crmTableBody .contact-tel { width:44px; height:44px; font-size:17px; border-radius:14px; }
+            #crmTableBody .contact-tel { display:inline-flex !important; }
+            #crmTableBody .sale-amount { font-size:17px; }
+            #crmTableBody .edit-row-btn { width:100%; min-height:46px; font-size:14.5px; }
+            #crmTableBody .customer-history-link { min-height:32px; padding-top:4px; }
+        }
+
+        /* Düzenleme penceresi: tutarlı kartlar ve etiketler */
+        #editModal .edit-form { display:flex; flex-direction:column; gap:16px; }
+        #editModal .edit-card { background:#fff; border:1px solid #fce7f3; border-radius:20px; padding:20px; box-shadow:0 4px 14px -10px rgba(219,39,119,.25); }
+        #editModal .edit-card.is-sale { background:#f0fdf6; border-color:#bbf7d0; }
+        #editModal .edit-section-title { display:flex; align-items:center; gap:10px; margin:0 0 16px; font-size:15px; font-weight:800; color:#1e293b; letter-spacing:-.01em; }
+        #editModal .edit-card.is-sale .edit-section-title { color:#065f46; }
+        #editModal .edit-section-icon { width:30px; height:30px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+        #editModal .edit-meta-label { display:block; margin-bottom:2px; font-size:12px; font-weight:600; color:#94a3b8; }
+        #editModal .edit-meta-value { width:100%; background:transparent; border:0; padding:0; font-size:15px; font-weight:700; color:#334155; font-variant-numeric:tabular-nums; }
+        #editModal .edit-meta-value:focus { outline:none; }
+        #editModal .edit-label { display:flex; align-items:center; gap:8px; margin-bottom:6px; font-size:13.5px; font-weight:700; color:#475569; }
+        #editModal .edit-label.mb-0 { margin-bottom:0; }
+        #editModal .edit-required { display:inline-flex; padding:1px 7px; border-radius:99px; background:#fff1f2; color:#e11d48; font-size:11px; font-weight:700; }
+        #editModal .edit-required.hidden { display:none; }
+        #editModal .edit-step { padding:16px; border:1px solid #f1f5f9; border-radius:16px; background:#fff; transition:border-color .2s, box-shadow .2s, opacity .2s; }
+        #editModal .edit-step.border-pink-300 { border-color:#f9a8d4; box-shadow:0 0 0 3px rgba(236,72,153,.08); }
+        #editModal .quick-note-label { width:100%; margin-bottom:2px; font-size:12px; font-weight:600; color:#94a3b8; }
+        #editModal .quick-note-btn { min-height:34px; padding:0 12px; border-radius:99px; border:1px solid #e2e8f0; background:#f8fafc; color:#475569; font-size:12.5px; font-weight:600; transition:background-color .15s, color .15s, border-color .15s, transform .15s; }
+        #editModal .quick-note-btn:hover { background:#fdf2f8; color:#db2777; border-color:#fbcfe8; }
+        #editModal .quick-note-btn:active { transform:scale(.96); }
+        #editModal .money-amount { font-size:18px; font-weight:800; color:#065f46; font-variant-numeric:tabular-nums; }
+        #editModal #step4box .modern-input { border-color:#86efac; }
+        @media (max-width:640px) {
+            #editModal .edit-card { padding:16px; border-radius:18px; }
+            #editModal .edit-step { padding:14px; }
+            #editModal .quick-note-btn { min-height:38px; }
+        }
     </style>
 </head>
 <body class="bg-rose-50 selection:bg-pink-200 selection:text-pink-900 pb-[env(safe-area-inset-bottom)]">
@@ -855,42 +938,41 @@
 
                     <section id="customerHistory" aria-label="Müşteri geçmişi" class="hidden customer-history"></section>
 
-                    <div class="edit-branch-summary bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl border border-pink-100 shadow-sm grid grid-cols-2 gap-4 md:gap-6 relative overflow-hidden">
-                        <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-pink-100 to-transparent opacity-50 rounded-bl-full pointer-events-none"></div>
+                    <div class="edit-branch-summary edit-card grid grid-cols-2 gap-4 md:gap-6">
                         <div>
-                            <label for="m_branch" class="text-[10px] md:text-xs uppercase font-bold text-pink-400 block mb-1 tracking-wider">Şube</label>
-                            <input type="text" id="m_branch" class="w-full bg-transparent font-bold text-slate-700 text-sm focus:outline-none" readonly>
+                            <label for="m_branch" class="edit-meta-label">Şube</label>
+                            <input type="text" id="m_branch" class="edit-meta-value" readonly>
                         </div>
                         <div>
-                            <label for="m_date" class="text-[10px] md:text-xs uppercase font-bold text-pink-400 block mb-1 tracking-wider">Tarih</label>
-                            <input type="text" id="m_date" class="w-full bg-transparent font-bold text-slate-700 text-sm focus:outline-none" readonly>
+                            <label for="m_date" class="edit-meta-label">Yönlendirme tarihi</label>
+                            <input type="text" id="m_date" class="edit-meta-value" readonly>
                         </div>
                     </div>
 
-                    <div>
-                        <h4 class="text-[11px] md:text-xs font-bold text-slate-400 uppercase tracking-wider mb-3 md:mb-4 pl-1 flex items-center gap-2">
-                            <i class="fas fa-user-circle text-pink-300 text-sm"></i> Müşteri Bilgileri
+                    <div class="edit-card">
+                        <h4 class="edit-section-title">
+                            <span class="edit-section-icon bg-pink-100 text-pink-600" aria-hidden="true"><i class="fas fa-user"></i></span> Müşteri bilgileri
                         </h4>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
                             <div>
-                                <label for="m_customerNo" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">
-                                    Müşteri No <span id="customerNoRequiredBadge" class="text-rose-500 font-extrabold text-[11px] hidden">* (Satışta Zorunlu)</span>
+                                <label for="m_customerNo" class="edit-label">
+                                    Müşteri no <span id="customerNoRequiredBadge" class="edit-required hidden">satışta zorunlu</span>
                                 </label>
-                                <input type="text" id="m_customerNo" class="modern-input" placeholder="Opsiyonel">
+                                <input type="text" id="m_customerNo" class="modern-input" placeholder="İsteğe bağlı">
                             </div>
                             <div>
-                                <label for="m_name" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">Ad Soyad</label>
+                                <label for="m_name" class="edit-label">Ad soyad</label>
                                 <input type="text" id="m_name" class="modern-input">
                             </div>
                             <div>
                                 <div class="flex justify-between items-center mb-1.5">
-                                    <label for="m_contact" class="text-xs md:text-sm font-bold text-slate-600 block">Telefon</label>
+                                    <label for="m_contact" class="edit-label mb-0">Telefon</label>
                                     <a id="m_whatsappBtn" href="#" target="_blank" class="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition"><i class="fab fa-whatsapp text-sm"></i> WhatsApp</a>
                                 </div>
                                 <input type="text" id="m_contact" class="modern-input">
                             </div>
                             <div>
-                                <label for="m_category" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">Kategori</label>
+                                <label for="m_category" class="edit-label">Kategori</label>
                                 <select id="m_category" class="modern-input">
                                     <option value="">Seçiniz...</option>
                                     <option value="LİMİT ÖĞREN">LİMİT ÖĞREN</option>
@@ -912,31 +994,28 @@
                                 </select>
                             </div>
                             <div class="md:col-span-2">
-                                <label for="m_product" class="text-xs md:text-sm font-bold text-slate-600 mb-1.5 block">Ürün</label>
+                                <label for="m_product" class="edit-label">Ürün</label>
                                 <input type="text" id="m_product" class="modern-input">
                             </div>
                         </div>
                     </div>
 
-                    <div class="border-t-2 border-dashed border-pink-200"></div>
-
-                    <div>
-                        <h4 class="text-[11px] md:text-xs font-bold text-pink-600 uppercase tracking-wider mb-3 md:mb-4 pl-1 flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-lg bg-pink-100 flex items-center justify-center text-pink-600 text-xs"><i class="fas fa-phone-alt"></i></span> 
-                            Arama Sonucu
+                    <div class="edit-card">
+                        <h4 class="edit-section-title">
+                            <span class="edit-section-icon bg-pink-100 text-pink-600" aria-hidden="true"><i class="fas fa-phone-alt"></i></span> Arama sonucu
                         </h4>
-                        <div class="space-y-4 md:space-y-5">
-                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-pink-100 shadow-sm transition-all hover:border-pink-300 hover:shadow-md group" id="step1box">
-                                <label for="m_status" class="text-xs md:text-sm font-bold text-slate-700 mb-2 md:mb-3 block group-hover:text-pink-600 transition-colors">1. Aranma Durumu</label>
-                                <select id="m_status" class="modern-input font-bold text-slate-700">
+                        <div class="space-y-3">
+                            <div class="edit-step" id="step1box">
+                                <label for="m_status" class="edit-label">1. Aranma durumu</label>
+                                <select id="m_status" class="modern-input">
                                     <option value="" selected>Seçiniz...</option>
-                                    <option value="aranmadı">🔴 Aranmadı</option>
-                                    <option value="arandı">🟢 Arandı</option>
+                                    <option value="aranmadı">Aranmadı</option>
+                                    <option value="arandı">Arandı</option>
                                 </select>
                             </div>
                             
-                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm transition-all" id="step2box">
-                                <label for="m_result" class="text-xs md:text-sm font-bold text-slate-700 mb-2 md:mb-3 block">2. Görüşme Sonucu</label>
+                            <div class="edit-step" id="step2box">
+                                <label for="m_result" class="edit-label">2. Görüşme sonucu</label>
                                 <select id="m_result" class="modern-input" disabled>
                                     <option value="" selected>Seçiniz...</option>
                                     <option value="Müşteri Mağazaya Gelecek">Müşteri Mağazaya Gelecek</option>
@@ -946,41 +1025,39 @@
                                 </select>
                             </div>
                             
-                            <div class="bg-white p-4 md:p-5 rounded-2xl border border-slate-100 shadow-sm transition-all" id="step3box">
-                                <label for="m_note" class="text-xs md:text-sm font-bold text-slate-700 mb-2 md:mb-3 block">3. Personel Notu <span id="noteRequiredBadge" class="text-rose-500 hidden">(Zorunlu)</span></label>
-                                <textarea id="m_note" class="modern-input resize-none overflow-hidden min-h-[80px]" placeholder="Detay ekle..." oninput="autoResize(this)" disabled></textarea>
+                            <div class="edit-step" id="step3box">
+                                <label for="m_note" class="edit-label">3. Personel notu <span id="noteRequiredBadge" class="edit-required hidden">zorunlu</span></label>
+                                <textarea id="m_note" class="modern-input resize-none overflow-hidden min-h-[80px]" placeholder="Görüşmeden kısa not…" oninput="autoResize(this)" disabled></textarea>
                                 <div class="flex flex-wrap items-center gap-1.5 mt-3 pt-2 border-t border-slate-100">
-                                    <span class="text-[10px] font-bold text-slate-400 uppercase w-full mb-0.5"><i class="fas fa-bolt text-amber-500 mr-1"></i> Hızlı Not Şablonları:</span>
-                                    <button type="button" onclick="appendQuickNote('Meşgule Attı')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Meşgule Attı</button>
-                                    <button type="button" onclick="appendQuickNote('Cevap Vermedi')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Cevap Vermedi</button>
-                                    <button type="button" onclick="appendQuickNote('Fiyat Yüksek Buldu')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Fiyat Yüksek Buldu</button>
-                                    <button type="button" onclick="appendQuickNote('Eşiyle Danışacak')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Eşiyle Danışacak</button>
-                                    <button type="button" onclick="appendQuickNote('Limit Yetersiz')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Limit Yetersiz</button>
-                                    <button type="button" onclick="appendQuickNote('Maaş Günü Arayın')" class="text-xs font-bold px-3 py-1.5 bg-slate-50 hover:bg-pink-50 hover:text-pink-600 text-slate-600 rounded-xl border border-slate-200 hover:border-pink-200 transition active:scale-95">+ Maaş Günü Arayın</button>
+                                    <span class="quick-note-label">Hızlı not ekle</span>
+                                    <button type="button" onclick="appendQuickNote('Meşgule Attı')" class="quick-note-btn">+ Meşgule Attı</button>
+                                    <button type="button" onclick="appendQuickNote('Cevap Vermedi')" class="quick-note-btn">+ Cevap Vermedi</button>
+                                    <button type="button" onclick="appendQuickNote('Fiyat Yüksek Buldu')" class="quick-note-btn">+ Fiyat Yüksek Buldu</button>
+                                    <button type="button" onclick="appendQuickNote('Eşiyle Danışacak')" class="quick-note-btn">+ Eşiyle Danışacak</button>
+                                    <button type="button" onclick="appendQuickNote('Limit Yetersiz')" class="quick-note-btn">+ Limit Yetersiz</button>
+                                    <button type="button" onclick="appendQuickNote('Maaş Günü Arayın')" class="quick-note-btn">+ Maaş Günü Arayın</button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="bg-gradient-to-br from-emerald-50 to-[#ebfef5] p-5 md:p-6 rounded-2xl md:rounded-3xl border border-emerald-100 shadow-sm transition-all relative overflow-hidden" id="step4box">
-                        <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-100 rounded-bl-full opacity-40 pointer-events-none"></div>
-                        <h4 class="text-xs md:text-sm font-bold text-emerald-800 mb-3 md:mb-4 flex items-center gap-2 relative z-10">
-                            <span class="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm"><i class="fas fa-cash-register"></i></span>
-                            Satış Onayı
+                    <div class="edit-card is-sale" id="step4box">
+                        <h4 class="edit-section-title text-emerald-800">
+                            <span class="edit-section-icon bg-emerald-100 text-emerald-600" aria-hidden="true"><i class="fas fa-cash-register"></i></span> Satış onayı
                         </h4>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 relative z-10">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
                             <div>
-                                <label for="m_isOrder" class="text-[10px] md:text-xs font-bold text-emerald-700/70 mb-1.5 block uppercase tracking-wide">Sipariş Durumu</label>
-                                <select id="m_isOrder" class="modern-input border-emerald-300 focus:ring-emerald-400 focus:border-emerald-400 font-bold" onchange="toggleAmount()" disabled>
+                                <label for="m_isOrder" class="edit-label">Sipariş durumu</label>
+                                <select id="m_isOrder" class="modern-input" onchange="toggleAmount()" disabled>
                                     <option value="" selected>Seçiniz...</option>
                                     <option value="Hayır">Hayır</option>
                                     <option value="Evet">Evet, Satış Yapıldı</option>
                                 </select>
                             </div>
                             <div>
-                                <label for="m_amount" class="text-[10px] md:text-xs font-bold text-emerald-700/70 mb-1.5 block uppercase tracking-wide">Toplam Tutar <span id="amountRequiredBadge" class="text-rose-500 hidden">* Zorunlu</span></label>
+                                <label for="m_amount" class="edit-label">Toplam tutar <span id="amountRequiredBadge" class="edit-required hidden">zorunlu</span></label>
                                 <div class="relative">
-                                    <input type="number" id="m_amount" min="0.01" step="0.01" class="modern-input border-emerald-300 pl-10 focus:ring-emerald-400 focus:border-emerald-400 font-black text-emerald-800 text-lg" placeholder="0" disabled>
+                                    <input type="number" id="m_amount" min="0.01" step="0.01" class="modern-input money-amount pl-10" placeholder="0" disabled>
                                     <span class="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500 font-bold text-lg">₺</span>
                                 </div>
                             </div>
@@ -2476,6 +2553,18 @@
             renderTable();
         }
 
+        // Satırın tek durum etiketi: arandıysa görüşme sonucunu, değilse aranma durumunu gösterir.
+        function getRowStatus(item) {
+            const status = String(item.status == null ? '' : item.status).trim().toLocaleLowerCase('tr-TR');
+            const result = String(item.result == null ? '' : item.result).trim().toLocaleLowerCase('tr-TR');
+            if (!status || status === 'aranmadı') return { label: 'Aranmadı', cls: 'st-red', color: '#ef4444' };
+            if (result.includes('satış')) return { label: 'Satışa döndü', cls: 'st-green', color: '#10b981' };
+            if (result.includes('tekrar')) return { label: 'Tekrar aranacak', cls: 'st-purple', color: '#9333ea' };
+            if (result.includes('gelecek')) return { label: 'Mağazaya gelecek', cls: 'st-blue', color: '#2563eb' };
+            if (result.includes('olumsuz')) return { label: 'Olumsuz', cls: 'st-gray', color: '#94a3b8' };
+            return { label: 'Arandı', cls: 'st-yellow', color: '#eab308' };
+        }
+
         function renderTable() {
             const tbody = document.getElementById('crmTableBody');
             
@@ -2566,79 +2655,69 @@
 
             pageData.forEach((item, index) => {
                 const tr = document.createElement('tr');
-                let statusBadge = '', statusColor = '#e2e8f0'; 
-                const displayStatus = String(item.status == null ? '' : item.status).trim().toLocaleLowerCase('tr-TR');
+                const st = getRowStatus(item);
+                tr.className = 'crm-row' + (String(item.isOrder).toLowerCase() === 'evet' ? ' is-sale' : '');
 
-                if (displayStatus === 'arandı') {
-                    statusBadge = '<span class="status-badge bg-yellow-100 text-yellow-800 border border-yellow-200"><span class="w-2 h-2 rounded-full bg-yellow-500"></span> ARANDI</span>'; statusColor = '#eab308';
-                } else if (!displayStatus || displayStatus === 'aranmadı') {
-                    statusBadge = '<span class="status-badge bg-red-100 text-red-800 border border-red-200"><span class="w-2 h-2 rounded-full bg-red-500"></span> ARANMADI</span>'; statusColor = '#ef4444';
-                }
-                
-                tr.className = String(item.isOrder).toLowerCase() === 'evet' ? 'bg-emerald-50/40 hover:bg-emerald-50 transition duration-200' : 'hover:bg-slate-50 transition duration-200';
-                
                 const safeName = escapeHTML(item.name || "Müşteri");
-                const initials = safeName.replace(/[^a-zA-ZğüşıöçĞÜŞİÖÇ\s]/g, '').trim().split(/\s+/).map(n => n ? n[0] : '').join('').substring(0, 2).toUpperCase() || "M";
-                const originalIndex = allRecords.findIndex(r => r === item); 
+                const initials = safeName.replace(/[^a-zA-ZğüşıöçĞÜŞİÖÇ\s]/g, '').trim().split(/\s+/).map(n => n ? n[0] : '').join('').substring(0, 2).toLocaleUpperCase('tr-TR') || "M";
+                const originalIndex = allRecords.findIndex(r => r === item);
                 const historySummary = getCustomerHistorySummary(item);
+                const phoneDigits = escapeHTML(item.contact || '').replace(/[^\d+]/g, '');
 
                 tr.innerHTML = `
                     <td data-label="Müşteri" class="pl-6 md:pl-8">
                         <div class="customer-identity flex items-center gap-4">
                             <div class="avatar-initials shrink-0">${initials}</div>
-                            <div>
-                                <div class="customer-name font-bold text-slate-800 text-base">${safeName}</div>
-                                ${item.customerNo ? `<div class="customer-meta text-[10px] text-indigo-400 font-mono font-bold mt-0.5">#${escapeHTML(item.customerNo)}</div>` : ''}
-                                <div class="customer-meta text-xs text-slate-400 font-medium mt-0.5">${escapeHTML(item.date)}</div>
-                                ${item.lastUpdatedAt ? `<div class="customer-meta text-xs text-slate-500 mt-0.5">Son işlem: ${escapeHTML(item.lastUpdatedAt)}</div>` : ''}
-                                ${historySummary.referralCount > 1 ? `<button type="button" onclick="openEditModal(${originalIndex})" class="customer-history-link text-xs text-indigo-600 font-semibold underline underline-offset-2 mt-2 text-left">${historySummary.referralCount} yönlendirme · Geçmişi gör</button>` : ''}
+                            <div class="min-w-0">
+                                <div class="customer-name">${safeName}</div>
+                                <div class="customer-meta">${item.customerNo ? `<span class="customer-no">#${escapeHTML(item.customerNo)}</span>` : ''}${escapeHTML(item.date)}</div>
+                                ${item.lastUpdatedAt ? `<div class="customer-meta">Son işlem: ${escapeHTML(item.lastUpdatedAt)}</div>` : ''}
+                                ${historySummary.referralCount > 1 ? `<button type="button" onclick="openEditModal(${originalIndex})" class="customer-history-link">${historySummary.referralCount} yönlendirme · Geçmişi gör</button>` : ''}
                             </div>
                         </div>
                     </td>
                     <td data-label="İletişim">
-                        <div class="customer-contact text-sm font-semibold text-slate-600 flex items-center justify-end md:justify-start gap-2 flex-wrap">
-                            <span>${escapeHTML(item.contact) || '-'}</span> 
+                        <div class="customer-contact flex items-center gap-2">
+                            <span class="customer-phone">${escapeHTML(item.contact) || '-'}</span>
                             ${item.contact ? `
-                                <a href="${getWhatsAppUrl(item.contact, item.name, item.product, item.category)}" target="_blank" class="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white rounded-full transition shadow-sm border border-emerald-200" title="WhatsApp Mesajı Gönder"><i class="fab fa-whatsapp text-base"></i></a>
-                                <a href="tel:${escapeHTML(item.contact).replace(/[^\d+]/g, '')}" class="md:hidden w-8 h-8 flex items-center justify-center bg-indigo-50 text-indigo-600 rounded-full border border-indigo-100" title="Ara"><i class="fas fa-phone"></i></a>
+                                <a href="${getWhatsAppUrl(item.contact, item.name, item.product, item.category)}" target="_blank" rel="noopener" class="contact-wa" title="WhatsApp mesajı gönder" aria-label="${safeName} için WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
+                                <a href="tel:${phoneDigits}" class="contact-tel md:hidden" title="Ara" aria-label="${safeName} kişisini ara"><i class="fas fa-phone" aria-hidden="true"></i></a>
                             ` : ''}
                         </div>
                     </td>
                     <td data-label="Ürün">
-                        <div class="customer-product flex flex-col items-end md:items-start">
-                            <div class="text-sm text-slate-700 font-bold">${escapeHTML(item.category)}</div>
-                            <div class="text-xs text-slate-500 mt-0.5">${escapeHTML(item.product) || '-'}</div>
+                        <div class="customer-product flex flex-col">
+                            <div class="customer-category">${escapeHTML(item.category) || '-'}</div>
+                            <div class="customer-item">${escapeHTML(item.product) || '-'}</div>
                         </div>
                     </td>
                     <td data-label="Durum">
-                        <div class="customer-result flex flex-col gap-2 items-end md:items-start w-full">
-                            ${statusBadge}
-                            ${item.result ? `<span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded border border-slate-200">${escapeHTML(item.result)}</span>` : ''}
-                            ${historySummary.previousSaleCount ? '<span class="text-xs font-semibold text-emerald-700">Önceki satış var</span>' : ''}
+                        <div class="customer-result flex flex-col gap-1.5">
+                            <span class="status-badge ${st.cls}"><span class="status-dot"></span>${st.label}</span>
+                            ${historySummary.previousSaleCount ? '<span class="customer-note is-ok"><i class="fas fa-check" aria-hidden="true"></i> Önceki satış var</span>' : ''}
                         </div>
                     </td>
                     <td data-label="Satış">
-                        ${historySummary.saleCount ? 
-                            `<div class="customer-sale flex flex-col items-end md:items-start gap-1">
-                                <span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1"><i class="fas fa-check-circle"></i> ${historySummary.saleCount} SATIŞ</span>
+                        ${historySummary.saleCount ?
+                            `<div class="customer-sale flex flex-col gap-1">
                                 ${historySummary.totalRevenue > 0
-                                    ? `<span class="text-emerald-600 font-bold text-sm tracking-tight">${formatMoney(historySummary.totalRevenue)}</span>
-                                <span class="text-[10px] text-slate-400">Seçili ay toplamı</span>`
+                                    ? `<span class="sale-amount">${formatMoney(historySummary.totalRevenue)}</span>`
                                     : `<span class="amount-missing-badge"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> Tutar eksik</span>`}
-                            </div>` : 
-                            `<span class="text-slate-300 text-xs font-bold">-</span>`
+                                <span class="sale-count">${historySummary.saleCount} satış · seçili ay</span>
+                            </div>` :
+                            `<span class="sale-none">—</span>`
                         }
                     </td>
                     <td data-label="İşlem" class="pr-6 md:pr-8">
-                        <button onclick="openEditModal(${originalIndex})" class="mobile-action-btn md:w-auto bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 hover:shadow-md hover:-translate-y-0.5 p-2.5 px-4 rounded-xl transition-all shadow-sm text-sm font-bold flex items-center gap-2 group">
-                            <i class="fas fa-pen-to-square"></i> <span class="md:hidden lg:inline">Düzenle</span>
+                        <button type="button" onclick="openEditModal(${originalIndex})" class="mobile-action-btn edit-row-btn">
+                            <i class="fas fa-pen-to-square" aria-hidden="true"></i> <span class="md:hidden lg:inline">Düzenle</span>
                         </button>
                     </td>
                 `;
-                
-                // Mobil kart şeridi: satışta yeşil, aksi halde aranma durumu rengi.
+
+                // Mobil kart şeridi: görüşme sonucunun rengi.
                 if (tr.style && typeof tr.style.setProperty === 'function') {
-                    tr.style.setProperty('--row-accent', historySummary.saleCount ? '#10b981' : statusColor);
+                    tr.style.setProperty('--row-accent', historySummary.saleCount ? '#10b981' : st.color);
                 }
                 fragment.appendChild(tr);
             });
