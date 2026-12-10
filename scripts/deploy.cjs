@@ -21,13 +21,21 @@ function lastCommitSubject() {
   return res.status === 0 ? res.stdout.trim().slice(0, 80) : '';
 }
 
+// Hata mesajı GitHub Actions'ta ::error:: olarak da yazılır; böylece repo sayfasındaki uyarılarda görünür.
+function fail(message, code = 1) {
+  console.error('\nHATA: ' + message);
+  if (process.env.GITHUB_ACTIONS) console.log('::error::' + message.replace(/\r?\n/g, ' ').slice(0, 900));
+  process.exit(code);
+}
+
 function run(cmd, cmdArgs, options = {}) {
   console.log(`\n> ${cmd} ${cmdArgs.join(' ')}`);
-  const res = spawnSync(cmd, cmdArgs, { cwd: root, encoding: 'utf8', shell: isWin && cmd === 'clasp', stdio: options.capture ? 'pipe' : 'inherit' });
-  if (options.capture) process.stdout.write((res.stdout || '') + (res.stderr || ''));
+  const capture = options.capture || cmd === 'clasp';
+  const res = spawnSync(cmd, cmdArgs, { cwd: root, encoding: 'utf8', shell: isWin && cmd === 'clasp', stdio: capture ? 'pipe' : 'inherit' });
+  const output = (res.stdout || '') + (res.stderr || '') + (res.error ? String(res.error) : '');
+  if (capture) process.stdout.write(output);
   if (res.status !== 0) {
-    console.error(`\nHATA: "${cmd} ${cmdArgs.join(' ')}" başarısız oldu (çıkış kodu ${res.status}).`);
-    process.exit(res.status || 1);
+    fail(`"${cmd} ${cmdArgs[0] || ''}" başarısız oldu (çıkış kodu ${res.status}). ${output.trim().split('\n').slice(-6).join(' | ')}`, res.status || 1);
   }
   return (res.stdout || '') + (res.stderr || '');
 }
@@ -68,7 +76,7 @@ if (mode === 'live') {
   const description = valueOf('--description') || `Panel ${version}${subject ? ' · ' + subject : ''}`;
   const out = run('clasp', ['create-version', arg(description)], { capture: true });
   const match = out.match(/version\s+(\d+)/i) || out.match(/(\d+)\s*$/m);
-  if (!match) { console.error('Oluşturulan sürüm numarası okunamadı.'); process.exit(1); }
+  if (!match) fail('Oluşturulan sürüm numarası okunamadı: ' + out.trim().slice(-200));
   const versionNumber = match[1];
   // Geri dönüş için canlı dağıtımın şu anki sürümü (ör. "@81") okunur.
   const listing = run('clasp', ['list-deployments'], { capture: true });
@@ -83,6 +91,7 @@ if (mode === 'live') {
   try { await smokeCheck(version); }
   catch (error) {
     console.error('\nCANLI KONTROL BAŞARISIZ: ' + error.message);
+    if (process.env.GITHUB_ACTIONS) console.log('::error::Canlı kontrol başarısız: ' + error.message);
     if (previousVersion) {
       console.error(`Canlı dağıtım önceki sürüme (${previousVersion}) geri alınıyor...`);
       run('clasp', ['update-deployment', config.deploymentId, '-V', previousVersion, '-d', arg('Geri alındı: ' + description)]);
@@ -93,7 +102,7 @@ if (mode === 'live') {
     process.exit(1);
   }
 }
-})();
+})().catch(error => fail('Beklenmeyen hata: ' + (error && error.stack || error)));
 
 // Canlı /exec adresine şifresiz, zararsız istekler: sürüm doğru mu, gizli ayarlar okunabiliyor mu?
 async function smokeCheck(expectedVersion) {
