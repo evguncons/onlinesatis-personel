@@ -28,6 +28,21 @@ const APP_VERSION = '__APP_VERSION__';
 // değerleri bir kez Script Properties'e taşır; sonraki dağıtımlarda o dosya gerekmez.
 const SECRET_KEYS_ = ['BRANCH_PASSWORDS', 'SHEET_IDS', 'SECRET_SALT'];
 let secretsCache_ = null;
+let secretsMigrationError_ = null;
+// Değer göstermeden kurulum durumunu özetler (dağıtım kontrolü için): hangi gizli anahtar kayıtlı,
+// toplam kaç özellik var ve yaklaşık boyutu ne (Apps Script sınırı ~500 KB).
+function secretsStatus_() {
+  try { getSecrets_(); } catch (_) { /* durum aşağıda raporlanır */ }
+  const status = { migrationError: secretsMigrationError_ };
+  try {
+    const all = PropertiesService.getScriptProperties().getProperties();
+    const keys = Object.keys(all);
+    SECRET_KEYS_.forEach(key => { status[key] = Boolean(all[key]); });
+    status.propertyCount = keys.length;
+    status.approxBytes = keys.reduce((sum, key) => sum + key.length + String(all[key]).length, 0);
+  } catch (error) { status.readError = String(error && error.message || error).slice(0, 300); }
+  return status;
+}
 function getSecrets_() {
   if (secretsCache_) return secretsCache_;
   let props = null;
@@ -43,7 +58,10 @@ function getSecrets_() {
       update[key] = values[key];
     });
     try { if (props) props.setProperties(update); }
-    catch (error) { console.warn('Gizli ayarlar Script Properties içine yazılamadı: ' + error.message); }
+    catch (error) {
+      secretsMigrationError_ = String(error && error.message || error).slice(0, 300);
+      console.warn('Gizli ayarlar Script Properties içine yazılamadı: ' + secretsMigrationError_);
+    }
   }
   const parse = text => { try { return JSON.parse(text || '{}') || {}; } catch (_) { return {}; } };
   const passwords = parse(values.BRANCH_PASSWORDS);
@@ -117,7 +135,7 @@ function doPost(e) {
 
     // Sürüm kontrolü: açık paneller yeni dağıtımı fark edip kullanıcıya bildirir.
     if (action === 'getAppVersion') {
-      return ContentService.createTextOutput(JSON.stringify({ status: 'success', version: APP_VERSION })).setMimeType(ContentService.MimeType.JSON);
+      return ContentService.createTextOutput(JSON.stringify({ status: 'success', version: APP_VERSION, setup: payload.setup ? secretsStatus_() : undefined })).setMimeType(ContentService.MimeType.JSON);
     }
 
     // 2. LİDERLİK TABLOSU

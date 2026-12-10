@@ -55,9 +55,13 @@ async function postExec(body) {
 if (mode === 'live' && has('--no-secrets')) {
   run('clasp', ['list-deployments']); // CLASPRC_JSON geçerli mi?
   let live;
-  try { live = await postExec({ action: 'getAppVersion' }); } catch (error) { live = { message: error.message }; }
-  if (!(live && typeof live.version === 'string' && !live.version.startsWith('__'))) {
-    const msg = 'Canlıda henüz yeni sistem yok; ilk canlı yayın yerelden "npm run deploy" ile yapılmalı. Bu yayın atlandı.';
+  try { live = await postExec({ action: 'getAppVersion', setup: true }); } catch (error) { live = { message: error.message }; }
+  const setup = live && live.setup;
+  const ready = setup && setup.BRANCH_PASSWORDS && setup.SHEET_IDS && setup.SECRET_SALT;
+  if (!(live && typeof live.version === 'string' && !live.version.startsWith('__')) || !ready) {
+    const detail = setup ? ` (Script Properties: ${JSON.stringify(setup)})` : '';
+    const msg = 'Canlıda gizli ayarlar Script Properties içinde hazır değil; gizli dosya olmadan yayın girişleri bozar. '
+      + 'Yerelden "npm run deploy" ile yayınlayın. Bu yayın atlandı.' + detail;
     console.log(process.env.GITHUB_ACTIONS ? `::warning::${msg}` : msg);
     process.exit(0);
   }
