@@ -56,6 +56,7 @@ function element() {
         addEventListener(name, handler) { this.listeners[name] = handler; },
         appendChild(child) { this.children.push(child); },
         focus() {},
+        requestSubmit() { this.submission = Promise.resolve(this.listeners.submit({ preventDefault() {} })); },
         classList: {
             add(...names) { names.forEach(name => classes.add(name)); },
             remove(...names) { names.forEach(name => classes.delete(name)); },
@@ -228,6 +229,12 @@ assert.match(get('customerHistory').innerHTML, /&lt;img/);
     assert.equal(saleWrites.length, 0, 'Sale still requires a customer number');
     get('m_customerNo').value = 'M200';
     await get('editForm').listeners.submit({ preventDefault() {} });
+    // The customer already has a 100 TL sale this month: a different amount needs explicit confirmation.
+    assert.equal(saleWrites.length, 0, 'A different-amount repeat sale waits for confirmation');
+    assert.equal(get('duplicateWarningModal').classList.contains('hidden'), false);
+    assert.equal(get('duplicateProceedBtn').classList.contains('hidden'), false);
+    run('closeDuplicateWarning(true)');
+    await get('editForm').submission;
     assert.equal(saleWrites.length, 1);
     assert.equal(saleWrites[0].isOrder, 'Evet');
     assert.equal(saleWrites[0].amount, 55990.5);
@@ -237,6 +244,15 @@ assert.match(get('customerHistory').innerHTML, /&lt;img/);
     get('m_result').value = 'Satışa Döndü';
     get('m_result').listeners.change();
     get('m_amount').value = '100';
+    // Same customer, same amount as the existing sale: blocked, no confirm button.
+    get('m_note').value = 'Aynı satış tekrar';
+    get('m_customerNo').value = 'M100';
+    await get('editForm').listeners.submit({ preventDefault() {} });
+    assert.equal(saleWrites.length, 1, 'A same-amount repeat sale is never queued');
+    assert.equal(get('duplicateProceedBtn').classList.contains('hidden'), true, 'Blocked duplicates cannot be confirmed');
+    run('closeDuplicateWarning(true)');
+    assert.equal(saleWrites.length, 1, 'Even a forced proceed on a blocked dialog writes nothing');
+    assert.equal(get('duplicateWarningModal').classList.contains('hidden'), true);
     get('m_result').value = 'Bilgi verildi, olumsuz';
     get('m_result').listeners.change();
     assert.equal(get('m_amount').required, false);

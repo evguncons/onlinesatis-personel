@@ -297,8 +297,8 @@
             #addModal .add-dialog { margin:0 auto; padding:20px 16px; border-radius:20px; }
             #addModal .modern-input { font-size:16px; min-height:50px; }
             #saleSubmit { width:100%; min-height:50px; }
-            #duplicateWarningModal { padding:16px; padding-bottom:calc(var(--mobile-overlay-clearance) + env(safe-area-inset-bottom,0px)); }
-            #duplicateWarningModal > div { max-height:calc(100vh - var(--mobile-overlay-clearance) - 32px - env(safe-area-inset-bottom,0px)); max-height:calc(100dvh - var(--mobile-overlay-clearance) - 32px - env(safe-area-inset-bottom,0px)); overflow-y:auto; overscroll-behavior-y:contain; }
+            #duplicateWarningModal { padding:16px; padding-bottom:calc(var(--mobile-overlay-clearance) + 16px + env(safe-area-inset-bottom,0px)); }
+            #duplicateWarningModal .dup-dialog { max-height:calc(100vh - var(--mobile-overlay-clearance) - 32px - env(safe-area-inset-bottom,0px)); max-height:calc(100dvh - var(--mobile-overlay-clearance) - 32px - env(safe-area-inset-bottom,0px)); }
         }
         @media (max-width:640px) {
             #mainApp .panel-daily-target { grid-column:1/-1; }
@@ -639,6 +639,59 @@
             #editModal .edit-card { padding:16px; border-radius:18px; }
             #editModal .edit-step { padding:14px; }
             #editModal .quick-note-btn { min-height:38px; }
+        }
+
+        /* Mükerrer satış penceresi: uyarı (amber) ve engel (kırmızı) modları */
+        #duplicateWarningModal { padding:24px; background:rgba(15,23,42,.55); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+        #duplicateWarningModal .dup-dialog { --dup-accent:#b45309; --dup-soft:#fffbeb; --dup-line:#fde68a; --dup-icon-bg:#fef3c7;
+            display:flex; flex-direction:column; width:100%; max-width:460px; max-height:calc(100dvh - 48px); overflow:hidden;
+            background:#fff; border:1px solid var(--dup-line); border-radius:24px; box-shadow:0 24px 48px -16px rgba(15,23,42,.35); }
+        #duplicateWarningModal .dup-dialog.is-blocked { --dup-accent:#be123c; --dup-soft:#fff1f2; --dup-line:#fecdd3; --dup-icon-bg:#ffe4e6; }
+        #duplicateWarningModal .dup-head { display:flex; align-items:center; gap:14px; padding:22px 24px 0; }
+        #duplicateWarningModal .dup-icon { width:44px; height:44px; border-radius:14px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center;
+            background:var(--dup-icon-bg); color:var(--dup-accent); font-size:19px; }
+        #duplicateWarningModal .dup-title { margin:0; font-size:18px; line-height:1.25; font-weight:800; color:#1e293b; letter-spacing:-.01em; text-wrap:balance; }
+        #duplicateWarningModal .dup-sub { margin:3px 0 0; font-size:11.5px; line-height:1.3; font-weight:700; color:var(--dup-accent); text-transform:uppercase; letter-spacing:.05em; }
+        #duplicateWarningModal .dup-body { display:flex; flex-direction:column; gap:14px; padding:16px 24px 20px; overflow-y:auto; overscroll-behavior:contain; }
+        #duplicateWarningModal .dup-text { margin:0; font-size:15px; line-height:1.5; font-weight:600; color:#334155; text-wrap:pretty; }
+        #duplicateWarningModal .dup-record { padding:14px 16px; border:1px solid var(--dup-line); border-radius:16px; background:var(--dup-soft); }
+        #duplicateWarningModal .dup-record-label { margin:0 0 2px; font-size:12px; font-weight:600; color:#94a3b8; }
+        #duplicateWarningModal .dup-customer { margin:0; font-size:15px; line-height:1.35; font-weight:700; color:#1e293b; overflow-wrap:anywhere; }
+        #duplicateWarningModal .dup-meta { margin:12px 0 0; padding-top:10px; border-top:1px solid var(--dup-line); display:flex; flex-direction:column; gap:8px; }
+        #duplicateWarningModal .dup-meta-row { display:flex; align-items:baseline; justify-content:space-between; gap:16px; }
+        #duplicateWarningModal .dup-meta dt { flex-shrink:0; font-size:13px; font-weight:600; color:#64748b; }
+        #duplicateWarningModal .dup-meta dd { margin:0; min-width:0; text-align:end; font-size:14px; font-weight:700; color:#334155; font-variant-numeric:tabular-nums; }
+        #duplicateWarningModal .dup-meta .dup-amount { font-size:18px; font-weight:800; color:#065f46; }
+        #duplicateWarningModal .dup-meta .dup-product { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #duplicateWarningModal .dup-help { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; font-size:13px; line-height:1.5; color:#475569; }
+        #duplicateWarningModal .dup-help li { position:relative; padding-inline-start:14px; }
+        #duplicateWarningModal .dup-help li::before { content:''; position:absolute; inset-inline-start:2px; top:.62em; width:5px; height:5px; border-radius:99px; background:#cbd5e1; }
+        #duplicateWarningModal .dup-help strong { color:#1e293b; font-weight:700; }
+        #duplicateWarningModal .dup-help.hidden { display:none; }
+        #duplicateWarningModal .dup-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:16px 24px 22px; border-top:1px solid #f1f5f9; background:#fff; }
+        #duplicateWarningModal .dup-dialog.is-blocked .dup-actions { grid-template-columns:1fr; }
+        #duplicateWarningModal .dup-btn { min-height:46px; padding:0 16px; border-radius:14px; border:1px solid transparent; font-size:14.5px; font-weight:800;
+            display:inline-flex; align-items:center; justify-content:center; text-align:center; line-height:1.2;
+            transition:background-color .15s ease-out, border-color .15s ease-out, transform .15s ease-out; -webkit-tap-highlight-color:transparent; }
+        #duplicateWarningModal .dup-btn:not(:disabled):active { transform:scale(.96); }
+        #duplicateWarningModal .dup-btn:focus-visible { outline:3px solid rgba(236,72,153,.35); outline-offset:2px; }
+        #duplicateWarningModal .dup-btn.hidden { display:none; }
+        #duplicateWarningModal .dup-btn-secondary { background:#f8fafc; border-color:#e2e8f0; color:#334155; }
+        #duplicateWarningModal .dup-btn-primary { background:#d97706; color:#fff; }
+        #duplicateWarningModal .dup-dialog.is-blocked .dup-btn-secondary { background:#1e293b; border-color:#1e293b; color:#fff; }
+        @media (hover:hover) {
+            #duplicateWarningModal .dup-btn-secondary:hover { background:#f1f5f9; }
+            #duplicateWarningModal .dup-btn-primary:hover { background:#b45309; }
+            #duplicateWarningModal .dup-dialog.is-blocked .dup-btn-secondary:hover { background:#0f172a; }
+        }
+        @media (max-width:640px) {
+            #duplicateWarningModal .dup-dialog { border-radius:20px; }
+            #duplicateWarningModal .dup-head { padding:18px 18px 0; gap:12px; }
+            #duplicateWarningModal .dup-icon { width:40px; height:40px; font-size:17px; border-radius:12px; }
+            #duplicateWarningModal .dup-body { padding:14px 18px 16px; }
+            #duplicateWarningModal .dup-actions { grid-template-columns:1fr; padding:14px 18px 18px; }
+            #duplicateWarningModal .dup-btn { min-height:50px; font-size:15px; }
+            #duplicateWarningModal .dup-btn-primary { order:-1; }
         }
     </style>
 </head>
@@ -1090,50 +1143,55 @@
     </div>
 
     <!-- MÜKERRER SATIŞ UYARI MODALI -->
-    <div id="duplicateWarningModal" role="dialog" aria-modal="true" aria-label="Mükerrer satış kontrolü" class="fixed inset-0 z-[90] hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300">
-        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-amber-200 overflow-hidden transform transition-all p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
-            <div class="flex items-center gap-4 mb-4">
-                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-2xl shadow-inner border border-amber-200">
-                    <i class="fas fa-exclamation-triangle"></i>
+    <div id="duplicateWarningModal" role="alertdialog" aria-modal="true" aria-labelledby="duplicateWarningTitle" aria-describedby="duplicateWarningText" class="fixed inset-0 z-[90] hidden flex items-center justify-center">
+        <div id="duplicateWarningDialog" class="dup-dialog">
+            <header class="dup-head">
+                <span class="dup-icon" aria-hidden="true"><i id="duplicateWarningIcon" class="fas fa-exclamation-triangle"></i></span>
+                <div class="min-w-0">
+                    <h3 id="duplicateWarningTitle" class="dup-title">Mükerrer satış uyarısı</h3>
+                    <p id="duplicateWarningSubtitle" class="dup-sub">Son&nbsp;30&nbsp;gün · Aynı&nbsp;müşteri · Farklı&nbsp;tutar</p>
                 </div>
-                <div>
-                    <h3 class="font-extrabold text-slate-800 text-lg sm:text-xl">Mükerrer Satış Uyarısı</h3>
-                    <p class="text-xs text-amber-600 font-bold uppercase tracking-wider mt-0.5">Aynı ay · Aynı müşteri · Aynı tutar</p>
-                </div>
-            </div>
+            </header>
 
-            <div class="bg-amber-50/90 rounded-2xl p-4 border border-amber-200/80 mb-6">
-                <p class="text-sm font-bold text-slate-800 leading-relaxed" id="duplicateWarningText">
-                    Bu müşterinin aynı ayda aynı tutarda satışı var. Bu yeni bir satış mı, yoksa aynı satış tekrar mı işleniyor?
+            <div class="dup-body">
+                <p id="duplicateWarningText" class="dup-text">Bu müşterinin son 30 günde farklı tutarda satışı var. Bu ayrı bir yeni satış mı?</p>
+
+                <section class="dup-record" aria-label="Kayıtlı satış">
+                    <p class="dup-record-label">Kayıtlı satış</p>
+                    <p id="duplicateWarningCustomer" class="dup-customer"></p>
+                    <dl id="duplicateWarningDetails" class="dup-meta">
+                        <div class="dup-meta-row">
+                            <dt>Tutar</dt>
+                            <dd id="duplicateWarningAmount" class="dup-amount">0 ₺</dd>
+                        </div>
+                        <div class="dup-meta-row" id="duplicateWarningDateRow">
+                            <dt>Kayıt tarihi</dt>
+                            <dd id="duplicateWarningDate">-</dd>
+                        </div>
+                        <div class="dup-meta-row" id="duplicateWarningProductRow">
+                            <dt>Ürün</dt>
+                            <dd id="duplicateWarningProduct" class="dup-product">-</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <ul id="duplicateWarningHelp" class="dup-help">
+                    <li><strong>Aynı satışsa:</strong> “Aynı satış, vazgeç” seçin; yeni satır eklenmez.</li>
+                    <li><strong>Ayrı bir alışverişse:</strong> “Yeni satış, kaydet” ile onaylayın.</li>
+                </ul>
+                <p id="duplicateBlockedHelp" class="dup-help hidden">
+                    Aynı satış ikinci kez kaydedilemez. Gerçekten aynı tutarda ikinci bir satış yapıldıysa yöneticinize bildirin.
                 </p>
-                <p id="duplicateWarningCustomer" class="text-xs text-slate-600 font-semibold mt-2 break-words"></p>
-                <div class="mt-3 pt-3 border-t border-amber-200/70 text-xs font-semibold text-slate-600 space-y-1" id="duplicateWarningDetails">
-                    <div class="flex justify-between items-center">
-                        <span class="text-slate-500">Mevcut Satış Tutarı:</span>
-                        <span id="duplicateWarningAmount" class="text-base font-extrabold text-emerald-600">0 ₺</span>
-                    </div>
-                    <div class="flex justify-between items-center" id="duplicateWarningDateRow">
-                        <span class="text-slate-500">Kayıt Tarihi:</span>
-                        <span id="duplicateWarningDate" class="font-bold text-slate-700">-</span>
-                    </div>
-                </div>
-                <div class="mt-3 pt-2.5 border-t border-amber-200/70 text-[11px] text-slate-600 leading-relaxed bg-white/60 p-2.5 rounded-xl">
-                    📌 <strong>Ne Yapmalısınız?</strong><br>
-                    • <strong>Aynı satışsa:</strong> “Aynı satış, vazgeç” seçin. Yeni satış kaydedilmez, forma dönersiniz.<br>
-                    • <strong>Ayrı bir satış yapıldıysa:</strong> “Yeni satış, devam et” seçerek kaydı onaylayın.
-                </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-                <button type="button" onclick="closeDuplicateWarning(false)" class="w-full py-3 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold rounded-2xl transition active:scale-95 border border-slate-200 text-center flex flex-col items-center justify-center gap-0.5">
-                    <span class="text-sm">Aynı satış, vazgeç</span>
-                    <span class="text-[10px] text-slate-500 font-medium">Forma dön</span>
+            <footer id="duplicateWarningActions" class="dup-actions">
+                <button id="duplicateCancelBtn" type="button" onclick="closeDuplicateWarning(false)" class="dup-btn dup-btn-secondary">
+                    <span id="duplicateCancelLabel">Aynı satış, vazgeç</span>
                 </button>
-                <button type="button" onclick="closeDuplicateWarning(true)" class="w-full py-3 px-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold rounded-2xl shadow-lg shadow-amber-500/25 transition active:scale-95 text-center flex flex-col items-center justify-center gap-0.5">
-                    <span class="text-sm">Yeni satış, devam et</span>
-                    <span class="text-[10px] text-amber-100 font-medium">Ayrı satışı onayla</span>
+                <button id="duplicateProceedBtn" type="button" onclick="closeDuplicateWarning(true)" class="dup-btn dup-btn-primary">
+                    Yeni satış, kaydet
                 </button>
-            </div>
+            </footer>
         </div>
     </div>
 
@@ -1533,12 +1591,15 @@
                 getCompareNum(item.contact),String(item.customerNo).trim().toLocaleLowerCase('tr-TR'),Math.round(parseCurrency(item.amount)*100)]);
         }
 
+        // Görüntülenen aydaki aynı müşterinin satışlarını bulur. Aynı tutar: kesin engel (blocked).
+        // Farklı tutar: onaylanabilir uyarı. Önceki ay (30 gün) sunucuda ayrıca denetlenir.
         function findDuplicateSale(targetAmount, candidate = getSaleCandidate()) {
-            const cents = Math.round(parseCurrency(targetAmount) * 100);
-            if (!(cents > 0) || !Number.isFinite(cents)) return null;
+            let cents = Math.round(parseCurrency(targetAmount) * 100);
+            if (!Number.isFinite(cents) || cents < 0) cents = 0;
             if (candidate.branch !== currentBranch || candidate.month !== document.getElementById('monthFilter').value) return null;
             const phone = getCompareNum(candidate.contact);
             const number = String(candidate.customerNo || '').trim().toLocaleLowerCase('tr-TR').replace(/^'/, '');
+            if (phone.length < 7 && !number) return null;
             const matches = new Map();
             const existingRow = allRecords.flatMap(record => getReferralHistory(record)).find(row =>
                 String(row.rowIndex) === String(candidate.rowIndex) && row.sheetName === candidate.sheetName);
@@ -1556,13 +1617,15 @@
                     const sheetName = sale.sheetName || record.sheetName;
                     if (candidate.sheetName && sheetName !== candidate.sheetName) continue;
                     if (String(sale.rowIndex) === String(candidate.rowIndex) && (!candidate.sheetName || sheetName === candidate.sheetName)) continue;
-                    if (sameCustomer && isSaleRecord(sale) && Math.round(parseCurrency(sale.amount)*100) === cents) {
+                    if (sameCustomer && isSaleRecord(sale)) {
                         matches.set(referralRowKey(sale,sheetName), {...sale,sheetName});
                     }
                 }
             }
             const sales = Array.from(matches.values()).sort((a,b) => Number(a.rowIndex)-Number(b.rowIndex));
             if (!sales.length) return null;
+            const sameAmount = sales.filter(row => cents > 0 && Math.round(parseCurrency(row.amount)*100) === cents);
+            if (sameAmount.length) return {...sameAmount[sameAmount.length-1],blocked:true};
             const sale = sales[sales.length-1];
             const duplicateKey = JSON.stringify([sale.sheetName,phone,number,cents,sales.map(row => Number(row.rowIndex))]);
             return {...sale,duplicateKey};
@@ -1570,18 +1633,37 @@
 
         function showDuplicateWarning(dupSale, isSubmit = false, options = {}) {
             const scope = options.scope || 'edit';
-            const dialog = {dupSale,isSubmit,scope,signature:saleCandidateSignature(scope),...options};
+            const dialog = {dupSale,isSubmit,scope,signature:saleCandidateSignature(scope),blocked:!!(dupSale && dupSale.blocked),...options};
             if (duplicateDialog) { duplicateDialogs.push(dialog); return; }
             duplicateDialog = dialog;
-            pendingSubmitAfterConfirm = isSubmit;
+            pendingSubmitAfterConfirm = isSubmit && !dialog.blocked;
             const modal = document.getElementById('duplicateWarningModal');
             const candidate = getSaleCandidate(scope);
+            const blocked = dialog.blocked;
+            document.getElementById('duplicateWarningTitle').textContent = blocked ? 'Mükerrer satış engellendi' : 'Mükerrer satış uyarısı';
+            document.getElementById('duplicateWarningSubtitle').textContent = blocked ? 'Son\u00a030\u00a0gün · Aynı\u00a0müşteri · Aynı\u00a0tutar' : 'Son\u00a030\u00a0gün · Aynı\u00a0müşteri · Farklı\u00a0tutar';
+            document.getElementById('duplicateWarningText').textContent = blocked
+                ? 'Bu müşteriye aynı tutarda satış zaten girilmiş.'
+                : 'Bu müşterinin son 30 günde farklı tutarda satışı var. Bu ayrı bir yeni satış mı?';
+            document.getElementById('duplicateWarningDialog').classList.toggle('is-blocked', blocked);
+            document.getElementById('duplicateWarningIcon').className = blocked ? 'fas fa-ban' : 'fas fa-exclamation-triangle';
+            document.getElementById('duplicateWarningHelp').classList.toggle('hidden', blocked);
+            document.getElementById('duplicateBlockedHelp').classList.toggle('hidden', !blocked);
+            document.getElementById('duplicateProceedBtn').classList.toggle('hidden', blocked);
+            document.getElementById('duplicateCancelLabel').textContent = blocked ? 'Tamam, forma dön' : 'Aynı satış, vazgeç';
             document.getElementById('duplicateWarningCustomer').textContent = dialog.customerLabel || [candidate.name,candidate.contact].filter(Boolean).join(' · ');
             document.getElementById('duplicateWarningAmount').textContent = formatMoney(dupSale.amount || 0);
-            document.getElementById('duplicateWarningDate').textContent = dupSale.date || '-';
-            document.getElementById('duplicateWarningDateRow').style.display = dupSale.date ? 'flex' : 'none';
+            // Saniyeyi göstermeye gerek yok: "11.12.2026 09:00:00" -> "11.12.2026 09:00"
+            const saleDate = String(dupSale.date || '').replace(/^(\d{1,2}\.\d{1,2}\.\d{4} \d{1,2}:\d{2}):\d{2}$/, '$1');
+            document.getElementById('duplicateWarningDate').textContent = saleDate || '-';
+            document.getElementById('duplicateWarningDateRow').style.display = saleDate ? 'flex' : 'none';
+            const product = String(dupSale.product || '').trim();
+            document.getElementById('duplicateWarningProduct').textContent = product || '-';
+            document.getElementById('duplicateWarningProduct').title = product;
+            document.getElementById('duplicateWarningProductRow').style.display = product ? 'flex' : 'none';
             modal.classList.remove('hidden');
             modal.style.display = 'flex';
+            document.getElementById('duplicateCancelBtn').focus();
         }
 
         function closeDuplicateWarning(proceed) {
@@ -1592,7 +1674,7 @@
             modal.classList.add('hidden');
             modal.style.display = 'none';
             pendingSubmitAfterConfirm = false;
-            if (proceed) {
+            if (proceed && !dialog.blocked) {
                 duplicateConfirmation = {signature:dialog.signature,key:dialog.duplicateKey || dialog.dupSale.duplicateKey};
                 isDuplicateConfirmed = true;
                 if (dialog.onProceed) dialog.onProceed();
@@ -1739,7 +1821,7 @@
                     if (isOrder === 'Evet' && amtEl.value) {
                         const dup = findDuplicateSale(amtEl.value);
                         const approved = duplicateConfirmation && duplicateConfirmation.signature === saleCandidateSignature('edit') ? duplicateConfirmation.key : undefined;
-                        if (dup && approved !== dup.duplicateKey) {
+                        if (dup && (dup.blocked || approved !== dup.duplicateKey)) {
                             showDuplicateWarning(dup, false);
                         }
                     }
@@ -2251,9 +2333,21 @@
             state.inFlight = true;
             state.promise = Promise.resolve().then(async () => {
                 const result = await safeFetch(state.payload);
-                if (result.status === 'duplicate' && customerSaves.get(key) === state) {
+                if ((result.status === 'duplicate' || result.status === 'duplicate_blocked') && customerSaves.get(key) === state) {
                     state.blocked = true;
+                    const revert = () => {
+                        if (customerSaves.get(key) !== state) return;
+                        customerSaves.delete(key);
+                        const index = allRecords.findIndex(record => recordSaveKey(record) === key);
+                        if (index >= 0 && state.previousRecord) {
+                            allRecords[index] = state.previousRecord;
+                            updateDashboardMetrics(); renderTable();
+                        }
+                        recordsRequestVersion++; activeRecordsRequest = null;
+                        refreshData(true, false, true);
+                    };
                     showDuplicateWarning(result.duplicateSale, true, {
+                        blocked: result.status === 'duplicate_blocked',
                         duplicateKey: result.duplicateKey,
                         customerLabel: [state.data.name,state.data.contact].filter(Boolean).join(' · '),
                         onProceed() {
@@ -2262,17 +2356,7 @@
                             state.payload.duplicateConfirmation = result.duplicateKey;
                             sendCustomerSave(key, state);
                         },
-                        onCancel() {
-                            if (customerSaves.get(key) !== state) return;
-                            customerSaves.delete(key);
-                            const index = allRecords.findIndex(record => recordSaveKey(record) === key);
-                            if (index >= 0 && state.previousRecord) {
-                                allRecords[index] = state.previousRecord;
-                                updateDashboardMetrics(); renderTable();
-                            }
-                            recordsRequestVersion++; activeRecordsRequest = null;
-                            refreshData(true, false, true);
-                        }
+                        onCancel: revert
                     });
                     return;
                 }
@@ -2883,11 +2967,11 @@
                 }
             }
 
-            // Mükerrer satış kontrolü: Aynı müşteriye bu ay aynı tutarda satış işlenmiş mi?
+            // Mükerrer satış kontrolü: aynı tutar engellenir, farklı tutar onay ister.
             const saleConfirmation = duplicateConfirmation && duplicateConfirmation.signature === saleCandidateSignature('edit') ? duplicateConfirmation.key : undefined;
-            if (finalIsOrder === 'Evet' && numericAmount > 0) {
+            if (finalIsOrder === 'Evet') {
                 const dup = findDuplicateSale(numericAmount);
-                if (dup && saleConfirmation !== dup.duplicateKey) {
+                if (dup && (dup.blocked || saleConfirmation !== dup.duplicateKey)) {
                     showDuplicateWarning(dup, true);
                     return;
                 }
@@ -2985,7 +3069,16 @@
                 if (data.contact.replace(/\D/g,'').length<10) { message.textContent = 'Geçerli telefon girin.'; return; }
                 if (hasCallbackNote(data.note)) { message.textContent = 'Ulaşılamama notuyla satış eklenemez.'; return; }
                 const period = getCurrentSalePeriod(data.date);
-                pendingSale = {action:'addSale',data,token:sessionStorage.getItem('authToken'),
+                // Mükerrer kontrolü: görüntülenen ayda aynı müşteriye aynı tutar engellenir, farklı tutar onay ister.
+                // Görünmeyen aylar ve önceki 30 gün sunucuda ayrıca denetlenir.
+                const approved = duplicateConfirmation && duplicateConfirmation.signature === saleCandidateSignature('add') ? duplicateConfirmation.key : undefined;
+                const localDuplicate = findDuplicateSale(data.amount, getSaleCandidate('add'));
+                if (localDuplicate && (localDuplicate.blocked || approved !== localDuplicate.duplicateKey)) {
+                    message.textContent = localDuplicate.blocked ? 'Bu müşteriye aynı tutarda satış zaten girilmiş. Mükerrer satış kaydedilemez.' : '';
+                    showDuplicateWarning(localDuplicate, true, {scope:'add'});
+                    return;
+                }
+                pendingSale = {action:'addSale',data,token:sessionStorage.getItem('authToken'),duplicateConfirmation:approved,
                     targetMonth:period.month,targetSheetName:period.sheetName,
                     operationId:'sale2-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)};
                 saleRetryCount = 0;
@@ -3007,10 +3100,32 @@
             message.textContent = 'Müşteri kaydediliyor... Bu pencereyi kapatıp paneli kullanabilirsiniz.';
             try {
                 const result = await safeFetch(operation);
-                if (!result || !['success','duplicate','error'].includes(result.status)) {
+                if (!result || !['success','duplicate','duplicate_blocked','error'].includes(result.status)) {
                     throw Object.assign(new Error('Kayıt yanıtı eksik.'), {retryable:true});
                 }
                 if (result.retryable) throw Object.assign(new Error(result.message || 'Kayıt kontrol ediliyor.'), {retryable:true});
+                if (result.status === 'duplicate' || result.status === 'duplicate_blocked') {
+                    // Sunucu satırı yazmadı; karar personelde (farklı tutar) veya kayıt engellendi (aynı tutar).
+                    const blocked = result.status === 'duplicate_blocked';
+                    message.textContent = blocked ? (result.message || 'Mükerrer satış kaydedilemez.') : 'Bu müşterinin son 30 günde başka satışı var; onayınız bekleniyor.';
+                    const label = [operation.data.name,operation.data.contact].filter(Boolean).join(' · ');
+                    const cancel = () => {
+                        if (pendingSale !== operation) return;
+                        pendingSale = null;
+                        document.getElementById('saleFields').disabled = false;
+                        document.getElementById('saleSubmit').textContent = 'Satışı Kaydet';
+                        if (!blocked) message.textContent = 'Satış kaydedilmedi.';
+                    };
+                    showDuplicateWarning({...result.duplicateSale,blocked}, false, {scope:'add',customerLabel:label,
+                        duplicateKey:result.duplicateKey,
+                        onProceed() {
+                            if (pendingSale !== operation) return;
+                            operation.duplicateConfirmation = result.duplicateKey;
+                            sendPendingSale();
+                        },
+                        onCancel: cancel});
+                    return;
+                }
                 if (result.status !== 'success') {
                     console.warn('Müşteri kaydı durdu:', result.code || 'SALE_ERROR', result.stage || '', result.diagnostic && result.diagnostic.message || result.message || '');
                     // Yazma başlamışsa kimliği sakla: izin düzeltildikten sonra aynı işlem kontrol edilir.

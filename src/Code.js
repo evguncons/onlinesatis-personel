@@ -544,7 +544,8 @@ function updateCustomer_(data, duplicateConfirmation) {
   const unchangedSale = originalSale.sold && originalSale.cents === Math.round(parseCiro_(rowData[13])*100) &&
     originalSale.phone === getCompareNum_(rowData[4]) && originalSale.customerNo === String(rowData[5] || '').trim().toLocaleLowerCase('tr-TR');
   if (rowData[9] === 'Satışa Döndü' && !unchangedSale) {
-    const duplicate = checkDuplicateSale_(sheet, rowData[4], rowData[5], rowData[13], r, duplicateConfirmation);
+    const duplicate = checkDuplicateSale_(sheet, rowData[4], rowData[5], rowData[13], r, duplicateConfirmation, null,
+      parseRecordDate_(rowData[0]) || new Date());
     if (duplicate) return duplicate;
   }
   sheet.getRange(r,1,1,14).setValues([rowData.slice(0,14)]);
@@ -787,34 +788,81 @@ function validateSale_(data) {
   return sale;
 }
 
-function checkDuplicateSale_(sheet, contact, customerNo, amount, excludeRow, confirmation, snapshot) {
-  const last = snapshot ? snapshot.length+1 : sheet.getLastRow();
-  if (last < 2) return null;
+const DUPLICATE_SALE_WINDOW_MS_ = 30 * 24 * 3600000;
+
+// "dd.MM.yyyy HH:mm" metnini veya tarih hücresini Türkiye saatine göre okur.
+function parseRecordDate_(value) {
+  if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
+  const m = String(value || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if (!m) return null;
+  const date = new Date(Date.UTC(+m[3], +m[2]-1, +m[1], +(m[4] || 0) - 3, +(m[5] || 0)));
+  return isNaN(date.getTime()) ? null : date;
+}
+
+// "KASIM 2026" sayfası için aynı tablodaki "EKİM 2026" sayfasını bulur.
+function findPreviousMonthSheet_(sheet) {
+  if (!sheet || typeof sheet.getParent !== 'function') return null;
+  const normalize = name => String(name).toLocaleUpperCase('tr-TR').normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const name = normalize(sheet.getName());
+  const year = (name.match(/(\d{4})/) || [])[1];
+  const month = TR_MONTHS.findIndex(m => name.includes(normalize(m)));
+  if (!year || month < 0) return null;
+  const prevName = month === 0 ? `${TR_MONTHS[11]} ${Number(year)-1}` : `${TR_MONTHS[month-1]} ${year}`;
+  try {
+    const prev = findSheetFuzzy_(sheet.getParent(), prevName);
+    return prev && prev.getName() !== sheet.getName() ? prev : null;
+  } catch (_) { return null; }
+}
+
+// Aynı şubede aynı müşteriye (telefon veya müşteri no) son 30 gün içinde girilen satışları denetler.
+// Aynı tutar: kesin engel (onayla geçilemez). Farklı tutar: personel onayıyla devam edilebilir uyarı.
+function checkDuplicateSale_(sheet, contact, customerNo, amount, excludeRow, confirmation, snapshot, referenceDate) {
   const phone = getCompareNum_(contact);
   const number = String(customerNo || '').trim().toLocaleLowerCase('tr-TR').replace(/^'/, '');
+  if (phone.length < 7 && !number) return null;
   const cents = Math.round(parseCiro_(amount) * 100);
-  const width = Math.min(15, sheet.getMaxColumns());
-  const rows = snapshot || sheet.getRange(2,1,last-1,width).getValues();
+  const reference = referenceDate instanceof Date && !isNaN(referenceDate.getTime()) ? referenceDate : new Date();
+  const readRows = target => {
+    const last = target.getLastRow();
+    if (last < 2) return [];
+    return target.getRange(2,1,last-1,Math.min(15, target.getMaxColumns())).getValues();
+  };
   const matches = [];
-  rows.forEach((row,index) => {
+  const scan = (target, rows, sameSheet) => rows.forEach((row,index) => {
     const rowIndex = index + 2;
-    if (rowIndex === Number(excludeRow)) return;
+    if (sameSheet && rowIndex === Number(excludeRow)) return;
     const samePhone = phone.length >= 7 && getCompareNum_(row[4]) === phone;
     const sameNumber = number && String(row[5] || '').trim().toLocaleLowerCase('tr-TR').replace(/^'/, '') === number;
+    if (!samePhone && !sameNumber) return;
     const sold = String(row[12] || '').trim().toLocaleLowerCase('tr-TR') === 'evet' ||
       String(row[9] || '').trim().toLocaleLowerCase('tr-TR') === 'satışa döndü';
-    const value = getSaleAmount_(row);
-    if ((samePhone || sameNumber) && sold && Math.round(value * 100) === cents) {
-      matches.push({rowIndex,sheetName:sheet.getName(),amount:value,
-        date:row[0] instanceof Date ? formatRecordDate_(row[0]) : String(row[0] || ''),product:String(row[8] || '')});
+    if (!sold) return;
+    if (!sameSheet) {
+      // Önceki ayın sayfasında yalnızca son 30 gün içindeki satışlar sayılır.
+      const rowDate = parseRecordDate_(row[0]);
+      if (!rowDate || Math.abs(reference.getTime() - rowDate.getTime()) > DUPLICATE_SALE_WINDOW_MS_) return;
     }
+    const value = getSaleAmount_(row);
+    matches.push({rowIndex,sheetName:target.getName(),sameSheet,amount:value,
+      sameAmount: cents > 0 && Math.round(value * 100) === cents,
+      date:row[0] instanceof Date ? formatRecordDate_(row[0]) : String(row[0] || ''),product:String(row[8] || '')});
   });
+  const previous = findPreviousMonthSheet_(sheet);
+  if (previous) scan(previous, readRows(previous), false);
+  scan(sheet, snapshot || readRows(sheet), true);
   if (!matches.length) return null;
+  const publicSale = sale => ({rowIndex:sale.rowIndex,sheetName:sale.sheetName,amount:sale.amount,date:sale.date,product:sale.product});
+  const sameAmount = matches.filter(sale => sale.sameAmount);
+  if (sameAmount.length) {
+    return {status:'duplicate_blocked',duplicateSale:publicSale(sameAmount[sameAmount.length-1]),
+      message:'Bu müşteriye aynı tutarda satış zaten girilmiş. Mükerrer satış kaydedilemez.'};
+  }
   // Onay, hedef müşteri/tutar ve bulunan satış satırlarına bağlıdır.
-  const duplicateKey = JSON.stringify([sheet.getName(),phone,number,cents,matches.map(row => row.rowIndex)]);
+  const duplicateKey = JSON.stringify([sheet.getName(),phone,number,cents,
+    matches.map(sale => sale.sameSheet ? sale.rowIndex : sale.sheetName + '!' + sale.rowIndex)]);
   if (confirmation === duplicateKey) return null;
-  return {status:'duplicate',message:'Aynı müşterinin bu ay aynı tutarda satış kaydı var.',
-    duplicateSale:matches[matches.length-1],duplicateKey};
+  return {status:'duplicate',message:'Bu müşterinin son 30 günde farklı tutarda satışı var.',
+    duplicateSale:publicSale(matches[matches.length-1]),duplicateKey};
 }
 
 function addSale_(payload) {
@@ -869,6 +917,14 @@ function addSale_(payload) {
         message:'Önceki işlemin satır bilgileri değişmiş. Başka müşterinin satırı değiştirilmedi.'};
       return {status:'success',verified:true,rowIndex:row,sheetName:sheet.getName(),month:sale.month};
     }
+    if (!marker && !saved) {
+      // Yeni satış: aynı müşteriye son 30 günde aynı tutarda satış varsa kaydedilmez,
+      // farklı tutarda satış varsa personelin onayı istenir.
+      stage = 'duplicateCheck';
+      const duplicate = checkDuplicateSale_(sheet, sale.contact, sale.customerNo, sale.amount, null,
+        payload.duplicateConfirmation, snapshot, new Date(sale.date + ':00+03:00'));
+      if (duplicate) return duplicate;
+    }
     stage = 'prepareRow';
     if (!row) {
       row = Math.max(2,getLastInputRow_(sheet,snapshot)+1);
@@ -903,7 +959,7 @@ function addSale_(payload) {
       stage = 'writeRow';
       sheet.getRange(row,1,1,1).setNumberFormat('@');
       sheet.getRange(row,5,1,2).setNumberFormat('@');
-      // Her yeni Kaydet yeni satış satırıdır. Müşteri/tutar mükerrer kontrolü yoktur.
+      // Mükerrer kontrolünden geçen her yeni Kaydet yeni satış satırıdır.
       sheet.getRange(row,1,1,14).setValues([values.map(value=>typeof value==='string'?literal(value):value)]);
       stage = 'writeTimestamp';
       writeLastUpdatedAt_(sheet,row,lastUpdatedAt,false,true);

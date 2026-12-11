@@ -221,7 +221,7 @@ vm.runInContext(backend,saleServer);
  assert.equal(salesWritten,1);assert.equal(saleRows[1][5],'001');assert.equal(saleRows[1][13],55990);assert.equal(saleRows[1][9],'Satışa Döndü');assert.equal(saleRows[1].length,17);assert.equal(saleRows[1][15],'');assert.match(saleRows[1][16],/^\d{2}\.\d{2}\.\d{4} /);
 
  saleServer.SpreadsheetApp.flush=()=>{throw Error('Lost acknowledgement');};
- const repeatedSale=vm.runInContext("salePayload.operationId='sale-test-654321';addSale_(salePayload)",saleServer);
+ const repeatedSale=vm.runInContext("salePayload.operationId='sale-test-654321';salePayload.data.contact='05309876543';salePayload.data.customerNo='002';addSale_(salePayload)",saleServer);
  assert.equal(repeatedSale.retryable,true);
  assert.equal(salesWritten,2);
  saleServer.SpreadsheetApp.flush=()=>{};
