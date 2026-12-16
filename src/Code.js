@@ -4,7 +4,7 @@
 const BRANCH_NAMES = [
   'İnegöl Şubesi', 'Paşabahçe Şubesi', 'Çekmeköy Şubesi', 'İzmit Şubesi', 'Gölcük Şubesi',
   'Körfez Şubesi', 'Derince Şubesi', 'Sultanbeyli Şubesi', 'Yenidoğan Şubesi', 'Kavacık Şubesi',
-  'Çayırova Şubesi', 'Gebze Şubesi', 'Düzce Şubesi'
+  'Çayırova Şubesi', 'Gebze Şubesi', 'Düzce Şubesi', 'Hendek Şubesi'
 ];
 const SHEET_CONFIGS = BRANCH_NAMES.map(displayName => ({
   displayName: displayName,
@@ -26,6 +26,8 @@ const APP_VERSION = '__APP_VERSION__';
 //   SECRET_SALT      = rastgele uzun metin
 // İlk kurulumda git'e eklenmeyen src/secrets.local.js dosyası (LOCAL_SECRETS) eksik olan
 // değerleri bir kez Script Properties'e taşır; sonraki dağıtımlarda o dosya gerekmez.
+// Yeni şube: adı BRANCH_NAMES'e, şifresi ve tablo kimliği secrets.local.js'e eklenip yerelden yayınlanır;
+// kayıtlı şubelerin değerleri değişmez, yalnızca eksik şube eklenir.
 const SECRET_KEYS_ = ['BRANCH_PASSWORDS', 'SHEET_IDS', 'SECRET_SALT'];
 let secretsCache_ = null;
 let secretsMigrationError_ = null;
@@ -39,6 +41,9 @@ function secretsStatus_() {
     const all = PropertiesService.getScriptProperties().getProperties();
     const keys = Object.keys(all);
     SECRET_KEYS_.forEach(key => { status[key] = Boolean(all[key]); });
+    const saved = key => { try { return JSON.parse(all[key] || '{}') || {}; } catch (_) { return {}; } };
+    const passwords = saved('BRANCH_PASSWORDS'), sheetIds = saved('SHEET_IDS');
+    status.missingBranches = BRANCH_NAMES.filter(name => !passwords[name] || !sheetIds[name]);
     status.propertyCount = keys.length;
     status.approxBytes = keys.reduce((sum, key) => sum + key.length + String(all[key]).length, 0);
   } catch (error) { status.readError = String(error && error.message || error).slice(0, 300); }
@@ -51,13 +56,24 @@ function getSecrets_() {
   const values = {};
   SECRET_KEYS_.forEach(key => { values[key] = props ? props.getProperty(key) : null; });
   const local = typeof LOCAL_SECRETS !== 'undefined' && LOCAL_SECRETS ? LOCAL_SECRETS : null;
-  const missing = SECRET_KEYS_.filter(key => !values[key] && local && local[key]);
-  if (missing.length) {
-    const update = {};
-    missing.forEach(key => {
-      values[key] = typeof local[key] === 'string' ? local[key] : JSON.stringify(local[key]);
-      update[key] = values[key];
-    });
+  const update = {};
+  SECRET_KEYS_.forEach(key => {
+    if (!local || !local[key]) return;
+    if (!values[key]) {
+      update[key] = typeof local[key] === 'string' ? local[key] : JSON.stringify(local[key]);
+    } else if (typeof local[key] === 'object') {
+      // Kayıtlı değerlere dokunmadan yalnızca yeni açılan şubeleri ekle.
+      let saved = null;
+      try { saved = JSON.parse(values[key]); } catch (_) { saved = null; }
+      if (!saved || typeof saved !== 'object') return;
+      const added = BRANCH_NAMES.filter(name => !saved[name] && local[key][name]);
+      if (!added.length) return;
+      added.forEach(name => { saved[name] = local[key][name]; });
+      update[key] = JSON.stringify(saved);
+    }
+  });
+  if (Object.keys(update).length) {
+    Object.assign(values, update);
     const save = () => { if (props) props.setProperties(update); };
     try { save(); }
     catch (error) {

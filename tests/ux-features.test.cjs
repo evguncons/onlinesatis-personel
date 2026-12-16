@@ -41,6 +41,22 @@ function serverContext(properties) {
   assert.equal(vm.runInContext("SHEET_CONFIGS.find(c => c.displayName === 'Gebze Şubesi').id", ctx), backendSource.secrets.SHEET_IDS['Gebze Şubesi']);
 }
 
+// 1a) Yeni şube kayıtlı ayarlara eklenir; mevcut şubelerin şifre ve tablo kimlikleri değişmez.
+{
+  const { ctx, store } = serverContext({
+    BRANCH_PASSWORDS: JSON.stringify({ 'Gebze Şubesi': 'degistirilmis.111111*' }),
+    SHEET_IDS: JSON.stringify({ 'Gebze Şubesi': 'kayitli-tablo' }), SECRET_SALT: 'kayitli-salt' });
+  vm.runInContext(backendSource(), ctx);
+  ctx.payload = { action: 'login', data: { branch: 'Hendek Şubesi', password: backendSource.secrets.BRANCH_PASSWORDS['Hendek Şubesi'], includeRecords: false } };
+  assert.equal(vm.runInContext('panelRequest(payload).status', ctx), 'success');
+  const passwords = JSON.parse(store.get('BRANCH_PASSWORDS')), sheetIds = JSON.parse(store.get('SHEET_IDS'));
+  assert.equal(passwords['Hendek Şubesi'], backendSource.secrets.BRANCH_PASSWORDS['Hendek Şubesi']);
+  assert.equal(sheetIds['Hendek Şubesi'], backendSource.secrets.SHEET_IDS['Hendek Şubesi']);
+  assert.equal(passwords['Gebze Şubesi'], 'degistirilmis.111111*');
+  assert.equal(sheetIds['Gebze Şubesi'], 'kayitli-tablo');
+  assert.equal(store.get('SECRET_SALT'), 'kayitli-salt');
+}
+
 // 1b) Alan doluysa eski writes: kayıtları silinir, gizli ayarlar ikinci denemede yazılır.
 {
   const store = new Map([['writes:old', '["op"]'], ['writes:old:client:c', '2'], ['sale:x:op', '{}']]);

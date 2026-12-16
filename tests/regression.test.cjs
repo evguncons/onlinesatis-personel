@@ -40,9 +40,9 @@ const run = code => vm.runInContext(code,ctx);
  await run('fetchBranches()');
  assert.equal(run('queue.length'),4);
  const branches=run('loadLeaderboard()');
- assert.equal(el('loginBranch').children.length,13);
+ assert.equal(el('loginBranch').children.length,14);
  run("queue[4].reject(new Error('leaderboard unavailable'))"); await branches; run('clearTimeout(leaderboardRetryTimer)');
- assert.equal(el('loginBranch').children.length,13);
+ assert.equal(el('loginBranch').children.length,14);
  // A second save is dispatched before the first response arrives.
  const writeA=run("saveCustomerInBackground({branch:'İnegöl Şubesi',sheetName:'EYLÜL 2026',rowIndex:2,name:'A',note:'first'})");
  const writeB=run("saveCustomerInBackground({branch:'İnegöl Şubesi',sheetName:'EYLÜL 2026',rowIndex:2,name:'A',note:'second'})");
