@@ -9,7 +9,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -586,7 +585,7 @@
                 </div>
                 <div class="page-actions">
                     <button type="button" id="refreshBtn" onclick="refreshData(false, true)" class="btn btn-icon refresh-desktop" title="Listeyi yenile" aria-label="Listeyi yenile"><svg class="ic" aria-hidden="true"><use href="#ic-refresh"/></svg></button>
-                    <button type="button" onclick="exportToExcel()" class="btn crm-export" aria-label="Excel indir"><svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg><span>Excel</span></button>
+                    <button type="button" onclick="exportToExcel()" class="btn crm-export" aria-label="Listelenen müşterileri Excel olarak indir" title="Listelenen müşterileri Excel olarak indir"><svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg><span>Excel</span></button>
                     <button type="button" onclick="openAddSale()" class="btn btn-primary">+ Müşteri Ekle</button>
                 </div>
             </header>
@@ -3085,46 +3084,145 @@
             }
         }
 
+        // Excel çıktısı: ekrandaki listeyi (ay, durum, arama, sıralama) biçimli tek sayfa olarak verir.
+        const EXPORT_COLUMNS = [
+            { title: 'Başvuru tarihi', width: 17 }, { title: 'Ad soyad', width: 25 }, { title: 'Telefon', width: 15 }, { title: 'Müşteri no', width: 14 },
+            { title: 'Kategori', width: 20 }, { title: 'Ürün', width: 34 }, { title: 'Durum', width: 25 }, { title: 'Bekleyen gün', width: 12 },
+            { title: 'Görüşme notu', width: 44 }, { title: 'Satış adedi', width: 13 }, { title: 'Satış tutarı (₺)', width: 18 }, { title: 'Kaynak', width: 14 }, { title: 'Son işlem', width: 17 }
+        ];
+        // Sıra, xl/styles.xml içindeki cellXfs sırasıdır.
+        const EXPORT_STYLE = { title: 1, info: 2, head: 3, text: 4, wrap: 5, date: 6, count: 7, money: 8, 'st-red': 9, 'st-green': 10, 'st-blue': 11, 'st-purple': 12, neutral: 13, missing: 14 };
+
+        function getExportDetails() {
+            const selectedText = id => {
+                const select = document.getElementById(id), option = select && select.options && select.options[select.selectedIndex];
+                return option ? String(option.text || option.textContent || '').trim() : '';
+            };
+            const missing = activeFilterMode === 'missingInfo';
+            const month = String((currentFilteredData[0] && currentFilteredData[0].sheetName) || '').trim().toLocaleLowerCase('tr-TR').replace(/^\p{L}/u, c => c.toLocaleUpperCase('tr-TR'));
+            const list = missing ? 'Eksik satış bilgisi' : document.getElementById('filterStatus').value ? selectedText('filterStatus') : 'Tüm müşteriler';
+            const search = document.getElementById('searchInput').value.trim();
+            const order = document.getElementById('sortOrder');
+            return { branch: currentBranch || 'Hedef AVM', month, list, search, sort: order && order.value && order.value !== 'default' ? selectedText('sortOrder') : '' };
+        }
+
+        function buildExportSheet(records, details, now) {
+            const esc = value => String(value).slice(0, 32000).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\ufffe\uffff]/gu, '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const col = index => String.fromCharCode(65 + index);
+            const clean = value => String(value == null ? '' : value).trim().replace(/^'/, '');
+            const blank = style => ({ style });
+            const text = (value, style) => clean(value) ? { text: clean(value), style } : blank(style);
+            const date = value => { const time = getRecordTime(value); return time ? { number: time / 86400000 + 25569, style: 'date' } : text(value, 'text'); };
+            let saleCount = 0, revenue = 0;
+            const rows = records.map(item => {
+                const summary = getCustomerHistorySummary(item), status = getRowStatus(item);
+                saleCount += summary.saleCount;
+                revenue += Math.round(summary.totalRevenue * 100);
+                const missingAmount = summary.sales.some(sale => !(sale.amount > 0));
+                return [
+                    date(item.date), text(item.name, 'text'), text(item.contact, 'text'), text(item.customerNo, 'text'),
+                    text(item.category, 'wrap'), text(formatProductCell(item.product), 'wrap'),
+                    { text: status.label, style: EXPORT_STYLE[status.cls] ? status.cls : 'neutral' },
+                    isUncalledRecord(item) && getRecordTime(item.date) ? { number: waitingDays(item), style: 'count' } : blank('count'),
+                    text(item.note, 'wrap'),
+                    summary.saleCount ? { number: summary.saleCount, style: 'count' } : blank('count'),
+                    summary.totalRevenue > 0 ? { number: Math.round(summary.totalRevenue * 100) / 100, style: missingAmount ? 'missing' : 'money' } :
+                        missingAmount ? { text: 'Tutar eksik', style: 'missing' } : blank('money'),
+                    text(item.media, 'text'), date(item.lastUpdatedAt)
+                ];
+            });
+            const info = [
+                { text: [details.branch, details.month].filter(Boolean).join(' · '), style: 'title' },
+                { text: ['Liste: ' + details.list, details.search ? 'Arama: ' + details.search : '', details.sort ? 'Sıralama: ' + details.sort : ''].filter(Boolean).join(' · '), style: 'info' },
+                { text: [records.length + ' müşteri', saleCount + ' satış', 'Ciro ' + formatMoney(revenue / 100), 'Hazırlanma ' + now.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })].join(' · '), style: 'info' }
+            ];
+            const HEAD = 5, last = HEAD + rows.length, end = col(EXPORT_COLUMNS.length - 1);
+            const cell = (value, column, row) => {
+                const start = `<c r="${col(column)}${row}" s="${EXPORT_STYLE[value.style]}"`;
+                if (value.number != null) return `${start}><v>${value.number}</v></c>`;
+                return value.text ? `${start} t="inlineStr"><is><t xml:space="preserve">${esc(value.text)}</t></is></c>` : start + '/>';
+            };
+            const line = (cells, row, height) => `<row r="${row}"${height ? ` ht="${height}" customHeight="1"` : ''}>${cells.map((value, i) => cell(value, i, row)).join('')}</row>`;
+            const xml = '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?' + '>\n', main = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+            const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', pack = 'http://schemas.openxmlformats.org/package/2006/';
+            const sheet = `${xml}<worksheet ${main}><sheetPr><tabColor rgb="FFCF1F66"/><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${end}${last}"/>` +
+                `<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="${HEAD}" topLeftCell="A${HEAD + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${HEAD + 1}" sqref="A${HEAD + 1}"/></sheetView></sheetViews>` +
+                `<sheetFormatPr defaultRowHeight="18"/><cols>${EXPORT_COLUMNS.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width}" customWidth="1"/>`).join('')}</cols>` +
+                `<sheetData>${info.map((value, i) => line([value], i + 1, i ? 18 : 26)).join('')}${line(EXPORT_COLUMNS.map(c => ({ text: c.title, style: 'head' })), HEAD, 32)}${rows.map((cells, i) => line(cells, HEAD + 1 + i)).join('')}</sheetData>` +
+                `<autoFilter ref="A${HEAD}:${end}${last}"/><mergeCells count="3">${[1, 2, 3].map(r => `<mergeCell ref="A${r}:${end}${r}"/>`).join('')}</mergeCells>` +
+                `<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;RSayfa &amp;P / &amp;N</oddFooter></headerFooter>` +
+                `<ignoredErrors><ignoredError sqref="C${HEAD + 1}:D${last}" numberStoredAsText="1"/></ignoredErrors></worksheet>`;
+            const font = (color, size, bold) => `<font>${bold ? '<b/>' : ''}<sz val="${size}"/><color rgb="FF${color}"/><name val="Calibri"/><family val="2"/></font>`;
+            const fill = color => `<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`;
+            const xf = (fontId, fillId, borderId, format, align) => `<xf numFmtId="${format}" fontId="${fontId}" fillId="${fillId}" borderId="${borderId}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="${borderId ? 'top' : 'center'}" ${align || ''}/></xf>`;
+            const styles = `${xml}<styleSheet ${main}><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\.mm\\.yyyy\\ hh:mm"/></numFmts>` +
+                `<fonts count="9">${font('1D1D1F', 11)}${font('B01655', 16, true)}${font('66666C', 11)}${font('FFFFFF', 11, true)}${font('B01655', 11, true)}${font('14652F', 11, true)}${font('084F9E', 11, true)}${font('8A4200', 11, true)}${font('55555C', 11, true)}</fonts>` +
+                `<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['CF1F66', 'FBE6EE', 'E0F2E6', 'E0EDFB', 'FCECD6', 'EDEBEF'].map(fill).join('')}</fills>` +
+                `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFE3DFE4"/></bottom><diagonal/></border></borders>` +
+                `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="15">${[
+                    xf(0, 0, 0, 0), xf(1, 0, 0, 0), xf(2, 0, 0, 0), xf(3, 2, 0, 0, 'wrapText="1"'), xf(0, 0, 1, 49), xf(0, 0, 1, 49, 'wrapText="1"'), xf(0, 0, 1, 164, 'horizontal="left"'),
+                    xf(0, 0, 1, 1, 'horizontal="center"'), xf(5, 0, 1, 4, 'horizontal="right"'), xf(4, 3, 1, 0), xf(5, 4, 1, 0), xf(6, 5, 1, 0), xf(7, 6, 1, 0), xf(8, 7, 1, 0), xf(7, 6, 1, 4, 'horizontal="right"')
+                ].join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+            const range = `'Müşteri Listesi'!$A$${HEAD}:$${end}$${last}`;
+            return {
+                '[Content_Types].xml': `${xml}<Types xmlns="${pack}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+                '_rels/.rels': `${xml}<Relationships xmlns="${pack}relationships"><Relationship Id="rId1" Type="${office}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+                'xl/workbook.xml': `${xml}<workbook ${main} xmlns:r="${office}"><sheets><sheet name="Müşteri Listesi" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">${range}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'Müşteri Listesi'!$${HEAD}:$${HEAD}</definedName></definedNames></workbook>`,
+                'xl/_rels/workbook.xml.rels': `${xml}<Relationships xmlns="${pack}relationships"><Relationship Id="rId1" Type="${office}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${office}/styles" Target="styles.xml"/></Relationships>`,
+                'xl/worksheets/sheet1.xml': sheet,
+                'xl/styles.xml': styles
+            };
+        }
+
+        // Sıkıştırmasız zip; .xlsx dosyası bu parçaların zip halidir.
+        function zipFiles(files) {
+            const encoder = new TextEncoder(), parts = [], directory = [];
+            let offset = 0;
+            const crc32 = bytes => {
+                let crc = -1;
+                for (const byte of bytes) { crc ^= byte; for (let i = 0; i < 8; i++) crc = crc >>> 1 ^ (crc & 1 ? 0xEDB88320 : 0); }
+                return (crc ^ -1) >>> 0;
+            };
+            const pack = fields => {
+                const bytes = new Uint8Array(fields.reduce((sum, field) => sum + field[0], 0)), view = new DataView(bytes.buffer);
+                let at = 0;
+                fields.forEach(([size, value]) => { if (size === 2) view.setUint16(at, value, true); else view.setUint32(at, value, true); at += size; });
+                return bytes;
+            };
+            Object.entries(files).forEach(([path, content]) => {
+                const name = encoder.encode(path), data = encoder.encode(content);
+                const common = [[2, 20], [2, 0x0800], [2, 0], [2, 0], [2, 0x21], [4, crc32(data)], [4, data.length], [4, data.length], [2, name.length], [2, 0]];
+                parts.push(pack([[4, 0x04034b50], ...common]), name, data);
+                directory.push(pack([[4, 0x02014b50], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]]), name);
+                offset += 30 + name.length + data.length;
+            });
+            const size = directory.reduce((sum, part) => sum + part.length, 0), count = Object.keys(files).length;
+            return [...parts, ...directory, pack([[4, 0x06054b50], [2, 0], [2, 0], [2, count], [2, count], [4, size], [4, offset], [2, 0]])];
+        }
+
         function exportToExcel() {
-            if (!currentFilteredData || currentFilteredData.length === 0) {
-                showToast("Excel'e aktarılacak kayıt bulunamadı.", "error");
+            // Arama kutusuna yeni yazılmış metin de listeye yansısın.
+            renderTable();
+            if (!currentFilteredData.length) {
+                showToast('Bu filtrede Excel\'e aktarılacak müşteri yok.', 'error');
                 return;
             }
-
-            showToast("Excel dosyası hazırlanıyor...");
-
-            const exportData = currentFilteredData.map(item => {
-                const summary = getCustomerHistorySummary(item);
-                return {
-                    "Tarih": item.date || "",
-                    "Şube": item.branch || "",
-                    "Kayıt Ayı": item.sheetName || "",
-                    "Müşteri No": item.customerNo || "",
-                    "Ad Soyad": item.name || "",
-                    "Telefon": item.contact || "",
-                    "Kaynak": item.media || "",
-                    "Kategori": String(item.category || "").replace(/^'/, ''),
-                    "Ürün İlgisi": item.product || "",
-                    "Aranma Durumu": item.status ? item.status.toLocaleUpperCase('tr-TR') : "ARANMADI",
-                    "Görüşme Sonucu": item.result || "",
-                    "Görüşme Notu": item.note || "",
-                    "Satış Yapıldı mı?": summary.saleCount ? "Evet" : (item.isOrder || "Hayır"),
-                    "Satış Adedi (ay)": summary.saleCount || 0,
-                    "Tutar (₺)": Math.round(summary.totalRevenue * 100) / 100,
-                    "Son İşlem": item.lastUpdatedAt || ""
-                };
-            });
-
-            const worksheet = XLSX.utils.json_to_sheet(exportData);
-            const wscols = [{wch: 17}, {wch: 16}, {wch: 13}, {wch: 13}, {wch: 24}, {wch: 15}, {wch: 14}, {wch: 20}, {wch: 28}, {wch: 14}, {wch: 24}, {wch: 40}, {wch: 12}, {wch: 10}, {wch: 14}, {wch: 17}];
-            worksheet['!cols'] = wscols;
-
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, "Müşteri Listesi");
-
-            const safeBranchName = currentBranch ? currentBranch.replace(/\s+/g, '_') : "HedefAVM";
-            const dateStr = new Date().toISOString().split('T')[0];
-            XLSX.writeFile(workbook, `Musteri_Listesi_${safeBranchName}_${dateStr}.xlsx`);
+            try {
+                const details = getExportDetails();
+                const blob = new Blob(zipFiles(buildExportSheet(currentFilteredData, details, new Date())), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = [details.branch, details.month, details.list, details.search].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').slice(0, 120).trim() + '.xlsx';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+                showToast(`${currentFilteredData.length} müşteri Excel'e aktarıldı: ${details.list}`);
+            } catch (error) {
+                console.error('Excel hazırlanamadı:', error);
+                showToast('Excel dosyası hazırlanamadı. Lütfen tekrar deneyin.', 'error');
+            }
         }
     </script>
 </body>
