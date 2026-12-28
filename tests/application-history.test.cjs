@@ -138,6 +138,39 @@ assert.match(message(' ; ÖNCEKİ KAYIT: 21.12.2026 LİMİT ÖĞREN (Olumsuz)'),
 assert.match(message('Koltuk'), /İlgilendiğiniz Koltuk hakkında/);
 assert.match(message(''), /İlgilendiğiniz Elektronik hakkında/);
 
+// Üç kez başvuran müşteri: durumunu yalnızca son başvurusu belirler, en fazla bir "aranmadı" sayılır.
+const three = (...statuses) => statuses.map((status, i) => row(`0${i * 4 + 1}.12.2026 10:00`, status, '05550001122', 'Mobilya', `Ürün ${i + 1}`, status === 'arandı' ? 'Olumsuz' : ''));
+const pick = list => {
+    rows = list;
+    const server = read().records;
+    ctx.rawRows = server.flatMap(r => r.referralHistory);
+    const client = run('deduplicateRecords(normalizeCustomerRecords(rawRows))');
+    assert.deepEqual(client.map(r => r.rowIndex), server.map(r => r.rowIndex), 'Server and client pick the same row');
+    ctx.fixtureList = server;
+    run('allRecords=deduplicateRecords(normalizeCustomerRecords(fixtureList));checkUncalledCustomers(allRecords)');
+    return { records: server, uncalled: run('allRecords.filter(isUncalledRecord).length') };
+};
+let result = pick(three('aranmadı', 'aranmadı', 'aranmadı'));
+assert.equal(result.records.length, 1);
+assert.equal(result.records[0].rowIndex, 4);
+assert.equal(result.uncalled, 1, 'Three uncalled applications count once');
+assert.match(get('uncalledMessage').textContent, /^1 müşteri/);
+ctx.fixture = result.records[0];
+run('renderCustomerHistory(fixture)');
+shown = get('customerHistory').innerHTML;
+assert.equal(shown.split('Aranmadı<').length - 1, 1, 'Only the last application reads Aranmadı');
+assert.equal(shown.split('Yeniden başvurdu<').length - 1, 2);
+result = pick(three('aranmadı', 'aranmadı', 'arandı'));
+assert.equal(result.records[0].rowIndex, 4, 'Older uncalled rows do not bring a called customer back');
+assert.equal(result.uncalled, 0);
+result = pick(three('arandı', 'arandı', 'aranmadı'));
+assert.equal(result.uncalled, 1, 'A new application after calls still has to be called');
+// Geriye dönük tarihli kayıt alta eklense de son başvuru tarihe göre bulunur.
+const backdated = three('arandı', 'aranmadı');
+result = pick([backdated[1], backdated[0]]);
+assert.equal(result.records[0].rowIndex, 2);
+assert.equal(result.uncalled, 1);
+
 // Hücre metni HTML olarak çalışmaz.
 ctx.fixture = { ...alone, product: 'TAKSİT BAŞVURUSU #1: <img src=x> ; ÖNCEKİ KAYIT: 01.12.2026 <b>x</b> (<i>y</i>)' };
 run('renderCustomerHistory(fixture)');

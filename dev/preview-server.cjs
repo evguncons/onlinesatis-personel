@@ -44,6 +44,9 @@ rows[3].referralHistory=[{...base,rowIndex:7,name:rows[3].name,contact:rows[3].c
 rows[3].referralCount=2;
 Object.assign(rows[6],{product:'TAKSİT BAŞVURUSU #361 ('+day(2)+'): BUZDOLABI ; ÖNCEKİ KAYIT: '+day(9)+' LİMİT ÖĞREN (Tekrar Aranacak)',category:'Beyaz Eşya'});
 Object.assign(rows[7],{status:'aranmadı',result:'',note:'',product:'KLİMA ; ÖNCEKİ KAYIT: '+day(6)+' LİMİT ÖĞREN (Bilgi verildi, olumsuz)',category:'Beyaz Eşya'});
+// Üç kez başvurmuş, hiç aranmamış müşteri.
+rows[10].status='aranmadı';rows[10].result='';rows[10].isOrder='Hayır';rows[10].amount='';rows[10].note='';
+rows[10].referralHistory=[6,9].map((d,i)=>({...base,rowIndex:6-i,name:rows[10].name,contact:rows[10].contact,product:i?'Halı':'Baza yatak seti',date:at(d)}));rows[10].referralCount=3;
 Object.assign(rows[8],{product:'Köşe koltuk takımı ; TAKSİT BAŞVURUSU #298: 55 inç televizyon',category:'Mobilya'});
 const leaderboard=[{branch:'Çekmeköy Şubesi',revenue:2241285},{branch:'Gebze Şubesi',revenue:1984250},{branch:'Sultanbeyli Şubesi',revenue:1856320}];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -61,7 +64,7 @@ safeFetch=window.__previewFetch;
 document.addEventListener('DOMContentLoaded',()=>{
  const tag=document.createElement('div');
  tag.textContent='Önizleme · örnek veriler';
- tag.style.cssText='position:fixed;left:12px;bottom:12px;z-index:400;background:#1f2937;color:#fff;padding:6px 10px;border-radius:8px;font:12px system-ui;pointer-events:none;opacity:.85';
+ tag.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:12px;white-space:nowrap;z-index:400;background:#1f2937;color:#fff;padding:6px 10px;border-radius:8px;font:12px system-ui;pointer-events:none;opacity:.85';
  document.body.appendChild(tag);
  if(!location.search.includes('screen=login'))setTimeout(()=>loginSuccess('Çekmeköy Şubesi',null,document.getElementById('monthFilter').value),50);
 });

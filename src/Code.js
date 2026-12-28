@@ -645,6 +645,13 @@ function deleteCustomer_(data, match) {
   return { status: 'success', message: 'Kayıt silindi.' };
 }
 
+// Tarihi daha yeni olan kayıt; tarihler aynıysa veya biri okunamıyorsa alttaki satır yenidir.
+function isNewerRecord_(record, other) {
+  const a = parseRecordDate_(record.date), b = parseRecordDate_(other.date);
+  if (a && b && a.getTime() !== b.getTime()) return a.getTime() > b.getTime();
+  return record.rowIndex >= other.rowIndex;
+}
+
 function readRecentRecords_(branchName, monthStr) {
   if (monthStr && !/^\d{4}-(0[1-9]|1[0-2])$/.test(monthStr)) throw new Error('Geçersiz ay.');
   let targetSheetName;
@@ -716,9 +723,6 @@ function readRecentRecords_(branchName, monthStr) {
           });
         }
 
-        const statusLower = String(row[2] || "").trim().toLowerCase();
-        const isAranmadi = statusLower === "aranmadı" || statusLower === "";
-
         const currentRec = {
             rowIndex: rowIndex, sheetName: resolvedSheetName, branch: config.displayName,
             date: rowDate,
@@ -750,19 +754,9 @@ function readRecentRecords_(branchName, monthStr) {
         if (!recordsMap.has(custKey)) {
           recordsMap.set(custKey, currentRec);
         } else {
-          const existing = recordsMap.get(custKey);
-          const existingStatusLower = String(existing.status || "").trim().toLowerCase();
-          const existingIsAranmadi = existingStatusLower === "aranmadı" || existingStatusLower === "";
-
-          // ÖNCELİK KURALI:
-          // Yeni kayıt 'aranmadı' ise ve önceki kayıt 'satışa döndü / arandı' ise -> personelin es geçmemesi için 'aranmadı' olan yeni yönlendirme gösterilir.
-          if (isAranmadi && !existingIsAranmadi) {
-            recordsMap.set(custKey, currentRec);
-          } else if (isAranmadi && existingIsAranmadi) {
-            recordsMap.set(custKey, currentRec); // İkisi de aranmadıysa en güncel satırı al
-          } else if (!isAranmadi && !existingIsAranmadi) {
-            recordsMap.set(custKey, currentRec); // İkisi de arandıysa en güncel satırı al
-          }
+          // Müşterinin durumunu son başvurusu belirler: en yeni kayıt aranmadıysa bir kez "aranmadı" sayılır,
+          // arandıysa eski "aranmadı" satırları müşteriyi yeniden listeye çıkarmaz.
+          if (isNewerRecord_(currentRec, recordsMap.get(custKey))) recordsMap.set(custKey, currentRec);
         }
       } catch (rowErr) { throw new Error("Satır " + (i + 2) + " okunamadı: " + rowErr.message); }
     }
