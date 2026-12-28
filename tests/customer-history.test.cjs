@@ -26,8 +26,13 @@ const read = () => JSON.parse(JSON.stringify(vm.runInContext("readRecentRecords_
 const response = read();
 assert.equal(response.error, undefined);
 assert.equal(response.records.length, 1, 'Five phone formats must remain one customer');
-const customer = response.records[0];
-assert.equal(customer.rowIndex, 6, 'The new uncalled referral must remain the editable row');
+const shownRecord = response.records[0];
+assert.deepEqual([shownRecord.rowIndex, shownRecord.status, shownRecord.result], [5, 'arandı', 'Bilgi verildi, olumsuz'],
+    'A customer who was already called keeps the latest call outcome after applying again');
+// Yeni başvuru satırı açıkken geçmiş ve ciro hesabı da doğru olmalı.
+const openNewReferral = record => ({ ...record.referralHistory.find(item => item.rowIndex === 6),
+    referralHistory: record.referralHistory, referralCount: record.referralCount, existingSales: record.existingSales });
+const customer = openNewReferral(shownRecord);
 assert.equal(customer.status, 'aranmadı');
 assert.equal(customer.result, '', 'Do not copy the old sale result into the new referral');
 assert.equal(customer.referralCount, 5);
@@ -40,7 +45,7 @@ assert.ok(customer.referralHistory.every(item => item.sheetName === sheetName &&
 
 // Equal sale amounts belong to distinct spreadsheet rows, not duplicate money entries.
 rows[2][9] = 'Satışa Döndü'; rows[2][12] = 'Evet'; rows[2][13] = 100;
-const twoSales = read().records[0];
+const twoSales = openNewReferral(read().records[0]);
 assert.equal(twoSales.existingSales.length, 2);
 assert.equal(read().totalRevenue, 200);
 

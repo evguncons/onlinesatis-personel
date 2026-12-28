@@ -1,5 +1,6 @@
 // CRM, aynı ay yeniden başvuran müşteriye (taksit, elle, Excel, WhatsApp) yeni "aranmadı" satırı açar.
-// Panel yeni satırı öne çıkarmalı, geçmişi göstermeli, yalnızca o satıra yazmalı ve etiketi müşteriye göndermemelidir.
+// Panel daha önce aranmış müşteriyi son görüşmesiyle, hiç aranmamış müşteriyi son başvurusuyla göstermeli; geçmişi göstermeli,
+// yalnızca açık satıra yazmalı ve etiketi müşteriye göndermemelidir.
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
@@ -32,10 +33,13 @@ const read = () => JSON.parse(JSON.stringify(vm.runInContext(`readRecentRecords_
 const loaded = read();
 assert.equal(loaded.error, undefined);
 assert.equal(loaded.records.length, 2);
-const customer = loaded.records.find(item => item.contact === '5551234567');
-assert.equal(customer.rowIndex, 4, 'The new uncalled installment row is the one staff see');
+const shownCustomer = loaded.records.find(item => item.referralCount === 2);
+assert.deepEqual([shownCustomer.rowIndex, shownCustomer.status, shownCustomer.result], [2, 'arandı', 'Olumsuz'], 'A called customer keeps the last outcome');
+// Geçmiş görünümü, yeni başvuru satırı açıkken de doğru olmalı.
+const opened = (item, rowIndex) => ({ ...item.referralHistory.find(entry => entry.rowIndex === rowIndex),
+    referralHistory: item.referralHistory, referralCount: item.referralCount, existingSales: item.existingSales });
+const customer = opened(shownCustomer, 4);
 assert.equal(customer.status, 'aranmadı');
-assert.equal(customer.referralCount, 2);
 
 // Sonuç yalnızca açık satıra yazılır; eski başvurunun sonucu değişmez, ürün etiketi korunur.
 const oldRow = [...rows[0]];
@@ -49,8 +53,9 @@ assert.equal(rows[2][8], TAG);
 // Taksit etiketi olmayan tekrar başvuru: aynı telefonun üçüncü satırı da kendi satırı olarak açılır ve yazılır.
 const REPEAT = 'KLİMA ; ÖNCEKİ KAYIT: 26.12.2026 Elektronik (Tekrar Aranacak)';
 rows.push(row('27.12.2026 09:00', 'aranmadı', '+90 555 123 45 67', 'Beyaz Eşya', REPEAT));
-const third = read().records.find(item => item.referralCount === 3);
-assert.equal(third.rowIndex, 5, 'The newest uncalled repeat is the editable row');
+const shownThird = read().records.find(item => item.referralCount === 3);
+assert.deepEqual([shownThird.rowIndex, shownThird.result], [4, 'Tekrar Aranacak'], 'The latest call represents the customer');
+const third = opened(shownThird, 5);
 const before = rows.slice(0, 3).map(r => [...r]);
 writes.length = 0;
 server.update = { branch: 'Gölcük Şubesi', sheetName, rowIndex: third.rowIndex, status: 'arandı', result: 'Bilgi verildi, olumsuz', note: 'Fiyat' };
@@ -163,13 +168,40 @@ assert.equal(shown.split('Yeniden başvurdu<').length - 1, 2);
 result = pick(three('aranmadı', 'aranmadı', 'arandı'));
 assert.equal(result.records[0].rowIndex, 4, 'Older uncalled rows do not bring a called customer back');
 assert.equal(result.uncalled, 0);
+// Daha önce aranmış müşteri yeniden başvurunca "aranmadı" olarak geri düşmez; son görüşmesinin sonucuyla kalır.
 result = pick(three('arandı', 'arandı', 'aranmadı'));
-assert.equal(result.uncalled, 1, 'A new application after calls still has to be called');
-// Geriye dönük tarihli kayıt alta eklense de son başvuru tarihe göre bulunur.
-const backdated = three('arandı', 'aranmadı');
-result = pick([backdated[1], backdated[0]]);
-assert.equal(result.records[0].rowIndex, 2);
-assert.equal(result.uncalled, 1);
+assert.equal(result.uncalled, 0, 'A customer who was already called does not return as uncalled');
+assert.equal(result.records[0].rowIndex, 3, 'The latest call represents the customer');
+ctx.fixture = result.records[0];
+assert.deepEqual([run('getRowStatus(fixture).label'), run('isOverdueRecord(fixture)'), run('getReapplication(fixture).date')], ['Olumsuz', false, '09.12.2026 10:00']);
+run('renderCustomerHistory(fixture)');
+shown = get('customerHistory').innerHTML;
+assert.ok(!shown.includes('Aranmadı<'));
+assert.equal(shown.split('Yeniden başvurdu<').length - 1, 1, 'The new application stays visible in the history');
+result = pick(three('arandı', 'aranmadı', 'aranmadı'));
+assert.deepEqual([result.records.length, result.records[0].rowIndex, result.uncalled], [1, 2, 0]);
+// Diğer sonuçlar da korunur; satış yeni başvuruya kopyalanmaz, ciro iki kez sayılmaz.
+for (const [outcome, label] of [['Tekrar Aranacak', 'Tekrar aranacak'], ['Müşteri Mağazaya Gelecek', 'Mağazaya gelecek'], ['Satışa Döndü', 'Satışa döndü']]) {
+    const list = three('arandı', 'aranmadı');
+    list[0][9] = outcome;
+    if (label === 'Satışa döndü') { list[0][12] = 'Evet'; list[0][13] = 15000; }
+    result = pick(list);
+    ctx.fixture = result.records[0];
+    assert.equal(run('getRowStatus(fixture).label'), label);
+    assert.equal(result.uncalled, 0);
+    const summary = run('getCustomerHistorySummary(fixture)');
+    assert.deepEqual([summary.saleCount, summary.totalRevenue], label === 'Satışa döndü' ? [1, 15000] : [0, 0]);
+}
+// Son görüşmeden sonra yeni başvuru yoksa etiket çıkmaz.
+ctx.fixture = pick(three('aranmadı', 'arandı')).records[0];
+assert.equal(run('getReapplication(fixture)'), null);
+// Geriye dönük tarihli kayıt alta eklense de son başvuru ve son görüşme tarihe göre bulunur.
+for (const status of ['aranmadı', 'arandı']) {
+    const backdated = three(status, status);
+    result = pick([backdated[1], backdated[0]]);
+    assert.equal(result.records[0].rowIndex, 2);
+    assert.equal(result.uncalled, status === 'aranmadı' ? 1 : 0);
+}
 
 // Hücre metni HTML olarak çalışmaz.
 ctx.fixture = { ...alone, product: 'TAKSİT BAŞVURUSU #1: <img src=x> ; ÖNCEKİ KAYIT: 01.12.2026 <b>x</b> (<i>y</i>)' };

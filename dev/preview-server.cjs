@@ -47,6 +47,10 @@ Object.assign(rows[7],{status:'aranmadı',result:'',note:'',product:'KLİMA ; Ö
 // Üç kez başvurmuş, hiç aranmamış müşteri.
 rows[10].status='aranmadı';rows[10].result='';rows[10].isOrder='Hayır';rows[10].amount='';rows[10].note='';
 rows[10].referralHistory=[6,9].map((d,i)=>({...base,rowIndex:6-i,name:rows[10].name,contact:rows[10].contact,product:i?'Halı':'Baza yatak seti',date:at(d)}));rows[10].referralCount=3;
+// Aranmış (olumsuz) müşteri yeniden başvurdu: listede son görüşmesiyle kalır, yeni başvurusu geçmişte görünür.
+rows[4].referralHistory=[{...base,rowIndex:41,name:rows[4].name,contact:rows[4].contact,category:'Elektronik',product:'Telefon ; ÖNCEKİ KAYIT: '+day(1)+' Halı (Bilgi verildi, olumsuz)',date:at(0)}];rows[4].referralCount=2;
+// Sunucu gibi: önceki görüşmesi olan taksit başvurusunu eski satırı temsil eder.
+{const next={...rows[3],referralHistory:undefined},old=rows[3].referralHistory[0];rows[3]={...old,referralHistory:[next],referralCount:2};}
 Object.assign(rows[8],{product:'Köşe koltuk takımı ; TAKSİT BAŞVURUSU #298: 55 inç televizyon',category:'Mobilya'});
 const leaderboard=[{branch:'Çekmeköy Şubesi',revenue:2241285},{branch:'Gebze Şubesi',revenue:1984250},{branch:'Sultanbeyli Şubesi',revenue:1856320}];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));

@@ -652,6 +652,14 @@ function isNewerRecord_(record, other) {
   return record.rowIndex >= other.rowIndex;
 }
 
+// Müşteriyi listede hangi satırın temsil edeceği: daha önce arandıysa son görüşmesi, hiç aranmadıysa son başvurusu.
+// Böylece aranmış müşteri yeniden başvurunca "aranmadı" olarak geri düşmez, son sonucuyla (ör. olumsuz) kalır.
+function representsCustomer_(record, other) {
+  const called = item => !/^(aranmadı)?$/.test(String(item.status == null ? '' : item.status).trim().toLocaleLowerCase('tr-TR'));
+  if (called(record) !== called(other)) return called(record);
+  return isNewerRecord_(record, other);
+}
+
 function readRecentRecords_(branchName, monthStr) {
   if (monthStr && !/^\d{4}-(0[1-9]|1[0-2])$/.test(monthStr)) throw new Error('Geçersiz ay.');
   let targetSheetName;
@@ -754,9 +762,7 @@ function readRecentRecords_(branchName, monthStr) {
         if (!recordsMap.has(custKey)) {
           recordsMap.set(custKey, currentRec);
         } else {
-          // Müşterinin durumunu son başvurusu belirler: en yeni kayıt aranmadıysa bir kez "aranmadı" sayılır,
-          // arandıysa eski "aranmadı" satırları müşteriyi yeniden listeye çıkarmaz.
-          if (isNewerRecord_(currentRec, recordsMap.get(custKey))) recordsMap.set(custKey, currentRec);
+          if (representsCustomer_(currentRec, recordsMap.get(custKey))) recordsMap.set(custKey, currentRec);
         }
       } catch (rowErr) { throw new Error("Satır " + (i + 2) + " okunamadı: " + rowErr.message); }
     }
