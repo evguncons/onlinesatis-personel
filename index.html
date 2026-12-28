@@ -1210,7 +1210,7 @@
     <script>
         const API_URL = 'https://script.google.com/macros/s/AKfycbwQ7j5NSTaojKhdVKPehsYKqZSCljBBzvywmCf8S7ZXSAYjz3OsXUOMG-9NnMZdRzht/exec';
         // Dağıtım betiği (npm run deploy / GitHub Actions) bu değeri sürüm kimliğiyle değiştirir.
-        const APP_VERSION = '20261228-1111-f3d5d27';
+        const APP_VERSION = '20261228-1116-80b73a6';
         
         const FALLBACK_BRANCHES = [
             'İnegöl Şubesi', 'Paşabahçe Şubesi', 'Çekmeköy Şubesi',
@@ -2221,7 +2221,8 @@
             renderTable();
         }
 
-        function showToast(msg, type = 'success') {
+        let toastTimer;
+        function showToast(msg, type = 'success', duration = 3000) {
             const toast = document.getElementById('toast');
             const msgEl = document.getElementById('toastMessage');
             msgEl.textContent = msg;
@@ -2235,7 +2236,8 @@
             }
 
             toast.classList.remove('-translate-y-32', 'opacity-0');
-            setTimeout(() => { toast.classList.add('-translate-y-32', 'opacity-0'); }, 3000);
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toast.classList.add('-translate-y-32', 'opacity-0'); }, duration);
         }
 
         async function fetchBranches() {
@@ -2406,6 +2408,23 @@
         let saveSequence = 0;
         let saveRefreshTimer;
         const recordSaveKey = item => JSON.stringify([item.branch, item.sheetName, String(item.rowIndex)]);
+        // CRM satır silerse numaralar kayar; satır numarası tek başına müşteriyi göstermez.
+        // Sunucudaki recordIdentity_ ile aynı alanlar: tarih, telefon, ad.
+        const recordIdentity = item => ({ date: String(item.date || ''), contact: String(item.contact || ''), name: String(item.name || '') });
+        function sameRecord(a, b) {
+            const text = value => String(value || '').trim().replace(/^'/, '').replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR');
+            const key = item => JSON.stringify([text(item.date), getCompareNum(item.contact).replace(/^0+/, '') || text(item.contact), text(item.name)]);
+            return key(a) === key(b);
+        }
+        // Kaydın bilinen kimlikleri: düzenlemeden önceki hali ve gönderilen yeni hali.
+        const saveMatchesRecord = (state, record) => !state.match || [...state.match, state.data].some(known => sameRecord(known, record));
+        function findPendingSave(record) {
+            const rowKey = recordSaveKey(record);
+            for (const [key, state] of customerSaves) {
+                if (recordSaveKey({ ...state.data, rowIndex: state.rowIndex ?? state.data.rowIndex }) === rowKey && saveMatchesRecord(state, record)) return { key, state };
+            }
+            return null;
+        }
 
         function normalizeCustomerRecords(records) {
             return records.filter(record => record && typeof record === 'object' && !Array.isArray(record)).map(record => {
@@ -2423,11 +2442,11 @@
             return records.map(record => {
                 const history = Array.isArray(record.referralHistory) ? record.referralHistory.map(entry => {
                     const row = { ...entry, branch: record.branch, sheetName: entry.sheetName || record.sheetName };
-                    const pending = customerSaves.get(recordSaveKey(row));
-                    return pending ? { ...row, ...pending.data } : row;
+                    const pending = findPendingSave(row);
+                    return pending ? { ...row, ...pending.state.data, rowIndex: row.rowIndex } : row;
                 }) : [];
-                const state = customerSaves.get(recordSaveKey(record));
-                return { ...record, ...(state ? state.data : {}), referralHistory: history };
+                const pending = findPendingSave(record);
+                return { ...record, ...(pending ? { ...pending.state.data, rowIndex: record.rowIndex } : {}), referralHistory: history };
             });
         }
 
@@ -2449,19 +2468,25 @@
             state.inFlight = true;
             state.promise = Promise.resolve().then(async () => {
                 const result = await safeFetch(state.payload);
+                const revert = () => {
+                    if (customerSaves.get(key) !== state) return;
+                    const index = allRecords.findIndex(record => findPendingSave(record)?.state === state);
+                    customerSaves.delete(key);
+                    if (index >= 0 && state.previousRecord) {
+                        allRecords[index] = state.previousRecord;
+                        updateDashboardMetrics(); renderTable();
+                    }
+                    recordsRequestVersion++; activeRecordsRequest = null;
+                    refreshData(true, false, true);
+                };
+                if (result.code === 'ROW_CHANGED' && customerSaves.get(key) === state) {
+                    // Satır artık bu müşteriye ait değil: tekrar denemek yerine personele bildir ve güncel listeyi al.
+                    revert();
+                    showToast((state.data.name || state.data.contact || 'Müşteri') + ' kaydedilemedi: tablodaki kaydı değişmiş veya silinmiş. Liste yenileniyor; müşteriyi yeniden açıp tekrar deneyin.', 'error', 10000);
+                    return;
+                }
                 if ((result.status === 'duplicate' || result.status === 'duplicate_blocked') && customerSaves.get(key) === state) {
                     state.blocked = true;
-                    const revert = () => {
-                        if (customerSaves.get(key) !== state) return;
-                        customerSaves.delete(key);
-                        const index = allRecords.findIndex(record => recordSaveKey(record) === key);
-                        if (index >= 0 && state.previousRecord) {
-                            allRecords[index] = state.previousRecord;
-                            updateDashboardMetrics(); renderTable();
-                        }
-                        recordsRequestVersion++; activeRecordsRequest = null;
-                        refreshData(true, false, true);
-                    };
                     showDuplicateWarning(result.duplicateSale, true, {
                         blocked: result.status === 'duplicate_blocked',
                         duplicateKey: result.duplicateKey,
@@ -2515,12 +2540,20 @@
                 ...(Array.isArray(record.referralHistory) ? record.referralHistory.map(entry => ({ ...entry, branch: record.branch, sheetName: entry.sheetName || record.sheetName })) : []),
                 record
             ]);
+            // Bekleyen kaydın satırı kaydıysa, tek kesin eşleşme olan yeni satırını izle.
+            customerSaves.forEach(state => {
+                if (!state.match || rows.some(record => findPendingSave(record)?.state === state)) return;
+                const moved = new Set(rows.filter(record => record.branch === state.data.branch && record.sheetName === state.data.sheetName &&
+                    saveMatchesRecord(state, record)).map(record => String(record.rowIndex)));
+                if (moved.size === 1) state.rowIndex = [...moved][0];
+            });
             rows.forEach(record => {
-                const key = recordSaveKey(record);
-                const state = customerSaves.get(key);
-                if (!state) return;
+                const pending = findPendingSave(record);
+                if (!pending) return;
+                const { key, state } = pending;
                 const normalize = value => String(value == null ? '' : value).trim().replace(/^'/,'');
                 const matches = Object.keys(state.data).every(field => {
+                    if (field === 'rowIndex') return true;
                     if (field === 'amount') return parseCurrency(record[field]) === parseCurrency(state.data[field]);
                     return normalize(record[field]) === normalize(state.data[field]);
                 });
@@ -2532,13 +2565,19 @@
         }
 
         function saveCustomerInBackground(formData, options = {}) {
-            const key = recordSaveKey(formData);
-            const previous = customerSaves.get(key);
+            const pending = findPendingSave({ ...formData, ...options.match });
+            const previous = pending && pending.state;
             if (previous) clearTimeout(previous.retryTimer);
             const sequence = ++saveSequence;
             const data = { ...formData };
-            const state = { data, previousRecord: options.previousRecord, promise: null, error: null, attempts: 0, inFlight: false, blocked: false, retryTimer: null,
-                payload: {action:'updateCustomer',data,token:sessionStorage.getItem('authToken'),
+            // Aynı numarada başka müşterinin bekleyen kaydı varsa üzerine yazma, ayrı sırada tut.
+            const rowKey = recordSaveKey(formData);
+            const key = pending ? pending.key : customerSaves.has(rowKey) ? rowKey + '#' + sequence : rowKey;
+            // Önceki kayıt sunucuya ulaşmamış olabilir; satır eski veya yeni kimliğini taşıyabilir.
+            const match = options.match ? [...((previous && previous.match) || []), recordIdentity(options.match)]
+                .filter((known, i, all) => all.findIndex(other => sameRecord(other, known)) === i) : undefined;
+            const state = { data, match, previousRecord: options.previousRecord, promise: null, error: null, attempts: 0, inFlight: false, blocked: false, retryTimer: null,
+                payload: {action:'updateCustomer',data,match,token:sessionStorage.getItem('authToken'),
                     clientId:saveClientId,sequence,operationId:saveClientId+'-'+sequence,
                     duplicateConfirmation: options.duplicateConfirmation} };
             customerSaves.set(key, state);
@@ -2943,6 +2982,7 @@
 
         function changePage(dir) { currentPage += dir; renderTable(); }
 
+        let editIdentity = null;
         function openEditModal(index) {
             document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
             isDuplicateConfirmed = false;
@@ -2950,6 +2990,7 @@
             duplicateConfirmation = null;
             const item = allRecords[index];
             if(!item) return;
+            editIdentity = recordIdentity(item);
             renderCustomerHistory(item);
 
             ['m_rowIndex','m_sheetName','m_branch','m_date','m_name','m_contact','m_category','m_product','m_customerNo'].forEach(id => {
@@ -3112,8 +3153,16 @@
             };
 
             closeEditModal();
+            // Form açıkken liste yenilenip satırlar kaymış olabilir: önce aynı satır, yoksa tek kesin eşleşme.
+            const match = editIdentity || recordIdentity(formData);
             const key = recordSaveKey(formData);
-            const targetIndex = allRecords.findIndex(record => recordSaveKey(record) === key);
+            const candidates = allRecords.map((record, index) => index).filter(index => {
+                const record = allRecords[index];
+                return record.branch === formData.branch && record.sheetName === formData.sheetName && sameRecord(record, match);
+            });
+            const sameRow = candidates.find(index => recordSaveKey(allRecords[index]) === key);
+            const targetIndex = sameRow !== undefined ? sameRow : candidates.length === 1 ? candidates[0] : -1;
+            if (targetIndex !== -1) formData.rowIndex = String(allRecords[targetIndex].rowIndex);
             const previousRecord = targetIndex !== -1 ? allRecords[targetIndex] : null;
             if (targetIndex !== -1) {
                 allRecords[targetIndex] = { ...allRecords[targetIndex], ...formData };
@@ -3121,7 +3170,7 @@
                 checkUncalledCustomers(allRecords); checkMissingInfo(allRecords);
             }
             showToast('Değişiklikler ekrana uygulandı; arka planda kaydediliyor.');
-            saveCustomerInBackground(formData, {duplicateConfirmation: saleConfirmation, previousRecord});
+            saveCustomerInBackground(formData, {duplicateConfirmation: saleConfirmation, previousRecord, match});
 
         });
 
