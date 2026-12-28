@@ -211,7 +211,7 @@ function doPost(e) {
 
     // 5. MÜŞTERİ SİLME
     if (action === 'deleteCustomer') {
-      const result = deleteCustomer_(payload.data);
+      const result = deleteCustomer_(payload.data, payload.match);
       return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -446,10 +446,12 @@ function addCustomersBulk_(dataList) {
 // Tekrar-koruma kayıtları geçici önbellekte tutulur (6 saat); Script Properties'i doldurmaz.
 const WRITE_MARKER_TTL_ = 21600;
 function updateCustomerOnce_(payload) {
-  if (!payload.operationId) return updateCustomer_(payload.data, payload.duplicateConfirmation);
+  if (!payload.operationId) return updateCustomer_(payload.data, payload.duplicateConfirmation, payload.match);
   const data = payload.data;
-  const key = 'writes:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(
-    Utilities.DigestAlgorithm.SHA_256, JSON.stringify([data.branch, data.sheetName, String(data.rowIndex)])));
+  const markerKey = parts => 'writes:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, JSON.stringify(parts)));
+  const rowParts = [data.branch, data.sheetName, String(data.rowIndex)];
+  const key = markerKey(rowParts);
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return { status: 'error', message: 'Sunucu meşgul.', retryable: true };
   try {
@@ -459,7 +461,9 @@ function updateCustomerOnce_(payload) {
     const write = (k, v) => { try { if (cache) cache.put(k, v, WRITE_MARKER_TTL_); } catch (_) {} };
     const hasSequence = typeof payload.clientId === 'string' && /^[a-z0-9-]{1,80}$/.test(payload.clientId)
       && Number.isSafeInteger(payload.sequence) && payload.sequence > 0;
-    const sequenceKey = hasSequence ? key + ':client:' + payload.clientId : null;
+    // Satırlar kaydığında aynı numaraya başka müşteri gelebilir; onun sırası bu müşterinin kaydını "eski" saydırmamalı.
+    const origin = knownIdentities_(payload.match)[0];
+    const sequenceKey = hasSequence ? (origin ? markerKey(rowParts.concat(origin)) : key) + ':client:' + payload.clientId : null;
     if (hasSequence && Number(read(sequenceKey) || 0) >= payload.sequence) {
       return { status: 'success', superseded: true, message: 'Güncel değişiklik zaten işlendi.' };
     }
@@ -467,7 +471,7 @@ function updateCustomerOnce_(payload) {
     try { completed = JSON.parse(read(key) || '[]'); } catch (_) { completed = []; }
     if (!Array.isArray(completed)) completed = [];
     if (completed.includes(payload.operationId)) return { status: 'success', message: 'Kayıt Güncellendi' };
-    const result = updateCustomer_(data, payload.duplicateConfirmation);
+    const result = updateCustomer_(data, payload.duplicateConfirmation, payload.match);
     if (result.status !== 'success') return result;
     if (hasSequence) write(sequenceKey, String(payload.sequence));
     completed.push(payload.operationId);
@@ -519,7 +523,56 @@ function applyContactRules_(rowData) {
   return rowData;
 }
 
-function updateCustomer_(data, duplicateConfirmation) {
+// ----------------------------------------------------
+// SATIR KİMLİĞİ: panel açıkken CRM satır silerse numaralar kayar. İstemci, kaydın
+// düzenlemeden önceki tarih/telefon/ad bilgisini payload.match ile gönderir.
+// ----------------------------------------------------
+function recordIdentity_(item) {
+  const text = value => String(value == null ? '' : value).trim().replace(/^'/, '').replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR');
+  const date = parseRecordDate_(item.date);
+  // Sheets telefonun başındaki sıfırı düşürebilir; son 10 hane karşılaştırılır.
+  const phone = getCompareNum_(item.contact).replace(/^0+/, '');
+  return JSON.stringify([date ? formatRecordDate_(date) : text(item.date), phone || text(item.contact), text(item.name)]);
+}
+
+function knownIdentities_(match) {
+  if (match == null) return [];
+  return (Array.isArray(match) ? match : [match]).filter(item => item && typeof item === 'object').map(recordIdentity_);
+}
+
+// Yazılacak satırın numarasını döndürür; kayıt kesin olarak bulunamazsa null.
+// written: isteğin yazacağı yeni kimlik. Telefonu/adı değiştiren bir istek yazılıp yanıtı kaybolduysa
+// tekrar denemede satır artık bu kimliği taşır.
+function resolveCustomerRow_(sheet, rowIndex, match, written) {
+  const known = knownIdentities_(match);
+  if (!known.length) return null;
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return null;
+  const toIdentity = row => recordIdentity_({date: row[0], name: row[3], contact: row[4]});
+  if (rowIndex >= 2 && rowIndex <= lastRow &&
+    known.includes(toIdentity(sheet.getRange(rowIndex, 1, 1, 5).getValues()[0]))) return rowIndex;
+
+  const identities = sheet.getRange(2, 1, lastRow - 1, 5).getValues().map(toIdentity);
+  // Adı ve telefonu olmayan kayıt yalnızca kendi satırında doğrulanabilir, başka satırda aranmaz.
+  const searchable = identity => { const parts = JSON.parse(identity); return !!(parts[1] || parts[2]); };
+  const find = wanted => identities.reduce((rows, identity, i) => {
+    if (searchable(identity) && wanted.includes(identity)) rows.push(i + 2);
+    return rows;
+  }, []);
+  const original = find(known);
+  if (original.length) return original.length === 1 ? original[0] : null;
+  if (!written) return null;
+  const saved = find([recordIdentity_(written)]);
+  if (saved.includes(rowIndex)) return rowIndex;
+  return saved.length === 1 ? saved[0] : null;
+}
+
+function rowChangedResult_() {
+  return { status: 'error', code: 'ROW_CHANGED',
+    message: 'Müşteri kaydı tabloda bulunamadı veya değişmiş; hiçbir şey yazılmadı. Listeyi yenileyin ve tekrar deneyin.' };
+}
+
+function updateCustomer_(data, duplicateConfirmation, match) {
   if (!data || !data.branch) throw new Error("Şube bilgisi eksik.");
   const config = SHEET_CONFIGS.find(c => c.displayName === data.branch);
   if (!config) throw new Error("Şube bulunamadı: " + data.branch);
@@ -528,7 +581,12 @@ function updateCustomer_(data, duplicateConfirmation) {
   let sheet = ss.getSheetByName(data.sheetName) || findSheetFuzzy_(ss, data.sheetName);
   if (!sheet) throw new Error("Sayfa bulunamadı: " + data.sheetName);
 
-  const r = parseInt(data.rowIndex);
+  let r = parseInt(data.rowIndex);
+  // Kimlik göndermeyen eski istemciler önceki gibi yalnızca satır numarasıyla yazar.
+  if (match != null) {
+    r = resolveCustomerRow_(sheet, r, match, data);
+    if (r === null) return rowChangedResult_();
+  }
   if (isNaN(r) || r < 2 || r > sheet.getMaxRows()) throw new Error("Geçersiz satır numarası: " + data.rowIndex);
 
   let cleanBranchName = data.branch.replace(/ Şubesi/gi, "").trim();
@@ -573,11 +631,15 @@ function updateCustomer_(data, duplicateConfirmation) {
   return { status: 'success', message: 'Kayıt Güncellendi',lastUpdatedAt };
 }
 
-function deleteCustomer_(data) {
+function deleteCustomer_(data, match) {
   const config = SHEET_CONFIGS.find(c => c.displayName === data.branch);
   const ss = SpreadsheetApp.openById(config.id);
   const sheet = ss.getSheetByName(data.sheetName);
-  const r = parseInt(data.rowIndex);
+  let r = parseInt(data.rowIndex);
+  if (match != null) {
+    r = resolveCustomerRow_(sheet, r, match);
+    if (r === null) return rowChangedResult_();
+  }
   sheet.deleteRow(r);
   SpreadsheetApp.flush();
   return { status: 'success', message: 'Kayıt silindi.' };
