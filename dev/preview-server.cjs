@@ -37,6 +37,14 @@ let rows=names.map((name,i)=>{
 });
 rows[0].referralHistory=[{...base,rowIndex:8,name:rows[0].name,contact:rows[0].contact,customerNo:rows[0].customerNo,product:'Yemek odası takımı',status:'arandı',result:'Satışa Döndü',isOrder:'Evet',amount:73899,date:at(12),lastUpdatedAt:at(12),note:'Yemek odası takımı satın aldı.'}];
 rows[0].referralCount=2;
+// CRM'in elden taksit satırları: önceki kayıt aynı şubede, başka şubede ve eski usul (tek satır).
+const day=n=>at(n).slice(0,10);
+Object.assign(rows[3],{product:'TAKSİT BAŞVURUSU #355 ('+day(1)+'): TELEFON ; ÖNCEKİ KAYIT: '+day(5)+' LİMİT ÖĞREN (Bilgi verildi, olumsuz)',category:'Elektronik'});
+rows[3].referralHistory=[{...base,rowIndex:7,name:rows[3].name,contact:rows[3].contact,category:'LİMİT ÖĞREN',product:'',status:'arandı',result:'Bilgi verildi, olumsuz',note:'Limit Yetersiz',date:at(5)}];
+rows[3].referralCount=2;
+Object.assign(rows[6],{product:'TAKSİT BAŞVURUSU #361 ('+day(2)+'): BUZDOLABI ; ÖNCEKİ KAYIT: '+day(9)+' LİMİT ÖĞREN (Tekrar Aranacak)',category:'Beyaz Eşya'});
+Object.assign(rows[7],{status:'aranmadı',result:'',note:'',product:'KLİMA ; ÖNCEKİ KAYIT: '+day(6)+' LİMİT ÖĞREN (Bilgi verildi, olumsuz)',category:'Beyaz Eşya'});
+Object.assign(rows[8],{product:'Köşe koltuk takımı ; TAKSİT BAŞVURUSU #298: 55 inç televizyon',category:'Mobilya'});
 const leaderboard=[{branch:'Çekmeköy Şubesi',revenue:2241285},{branch:'Gebze Şubesi',revenue:1984250},{branch:'Sultanbeyli Şubesi',revenue:1856320}];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 window.__previewFetch=async payload=>{

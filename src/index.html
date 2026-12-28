@@ -102,6 +102,16 @@
         .history-total strong { display:block; font-size:clamp(22px,2.5vw,26px); font-weight:800; letter-spacing:-.6px; color:#047857; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
         .history-total .history-total-label { display:block; font-size:12px; line-height:1.5; color:#3f6e60; margin-top:3px; }
         .history-amount-missing { color:#92400e; background:#fff7e5; border:1px solid #f3d397; border-radius:7px; display:inline-flex; align-items:center; gap:5px; padding:6px 9px; font-size:13px; font-weight:700; line-height:1.5; }
+        .application-block { margin-top:18px; }
+        .application-heading { margin:0 0 8px; font-size:14px; line-height:1.5; font-weight:800; color:#334155; }
+        .application-list { list-style:none; margin:0; padding:0; border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; }
+        .application-row { display:grid; grid-template-columns:88px minmax(0,1fr) auto; align-items:center; gap:4px 14px; padding:11px 14px; }
+        .application-row + .application-row { border-top:1px solid #edf0f4; }
+        .application-row--current { background:#fffafd; }
+        .application-date { font-size:13px; line-height:1.5; font-weight:600; color:#475569; font-variant-numeric:tabular-nums; }
+        .application-type { min-width:0; font-size:14px; line-height:1.5; font-weight:700; color:#1e293b; overflow-wrap:anywhere; }
+        .application-detail { display:block; font-size:13px; font-weight:500; color:#64748b; }
+        .application-row .history-badge { justify-self:end; }
         .history-list { list-style:none; padding:0 0 0 18px; margin:20px 0 0; position:relative; }
         .history-list::before { content:''; position:absolute; top:12px; bottom:22px; left:4px; width:2px; background:#f1dce6; }
         .history-entry { --history-accent:#94a3b8; position:relative; margin-bottom:14px; min-width:0; }
@@ -150,6 +160,8 @@
             .history-card { padding:14px; }
             .history-card-top { align-items:flex-start; flex-direction:column; gap:9px; }
             .history-product { font-size:16px; }
+            .application-row { grid-template-columns:minmax(0,1fr) auto; padding:11px 12px; }
+            .application-type { grid-column:1 / -1; grid-row:2; }
             .history-list { padding-left:14px; }
             .history-list::before { left:3px; }
             .history-entry::before { left:-16px; }
@@ -1291,7 +1303,7 @@
                 digits = '90' + digits;
             }
             const cleanName = String(name == null ? '' : name).trim() || 'Müşterimiz';
-            const prod = String(product == null ? '' : product).trim() || String(category == null ? '' : category).trim() || 'ürünlerimiz';
+            const prod = getProductInterest(product) || String(category == null ? '' : category).trim() || 'ürünlerimiz';
             const msg = `Merhaba ${cleanName}, Hedef AVM'den arıyorum. İlgilendiğiniz ${prod} hakkında kampanyalı fiyat ve elden senetli taksit imkanlarımızla ilgili bilgi vermek için ulaşıyorum. Size nasıl yardımcı olabilirim?`;
             return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
         }
@@ -1390,6 +1402,107 @@
             return Array.from(rows.values()).sort((a, b) => Number(b.rowIndex || 0) - Number(a.rowIndex || 0));
         }
 
+        // CRM, aynı ay yeniden başvuran müşteriye yeni satır açar ve ürün hücresine önceki kaydı yazar:
+        //   KLİMA ; ÖNCEKİ KAYIT: 21.12.2026 LİMİT ÖĞREN (Olumsuz)
+        //   TAKSİT BAŞVURUSU #355 (25.12.2026): TELEFON ; ÖNCEKİ KAYIT: 21.12.2026 LİMİT ÖĞREN (Olumsuz)
+        // Eski usulde etiket mevcut ürünün sonundadır: "<eski ürün> ; TAKSİT BAŞVURUSU #<no>: <ürün>"
+        function parseProductCell(value) {
+            let text = String(value == null ? '' : value).trim();
+            const tag = /TAKSİT BAŞVURUSU #[0-9A-Za-z-]+(?: \((\d{2}\.\d{2}\.\d{4})\))?:?/g;
+            const clean = part => part.replace(/^[\s;]+|[\s;]+$/g, '');
+            const parsed = { base: text, applications: [], previous: null };
+            const previous = text.match(/(?:^|;)\s*ÖNCEKİ KAYIT:\s*(\d{2}\.\d{2}\.\d{4})?\s*([\s\S]*)$/);
+            if (previous) {
+                const detail = previous[2].trim().match(/^([^(]*)(?:\(([\s\S]*)\))?$/);
+                parsed.previous = { date: previous[1] || '', category: (detail ? detail[1] : previous[2]).trim(), result: (detail && detail[2] || '').trim() };
+                text = text.slice(0, previous.index);
+            }
+            const tags = Array.from(text.matchAll(tag));
+            if (!tags.length) {
+                if (previous) parsed.base = clean(text);
+                return parsed;
+            }
+            parsed.base = clean(text.slice(0, tags[0].index));
+            parsed.applications = tags.map((match, i) => ({ date: match[1] || '',
+                product: clean(text.slice(match.index + match[0].length, i + 1 < tags.length ? tags[i + 1].index : undefined)) }));
+            return parsed;
+        }
+
+        // Müşteriye yazılan mesajda yalnızca ürün adı geçer; başvuru etiketi ve önceki sonuç asla gitmez.
+        function getProductInterest(value) {
+            const parsed = parseProductCell(value);
+            const last = parsed.applications[parsed.applications.length - 1];
+            return (last && last.product) || parsed.base;
+        }
+
+        function formatProductCell(value) {
+            const parsed = parseProductCell(value);
+            return [parsed.base].concat(parsed.applications.map(app => 'Elden taksit başvurusu' + (app.product ? ': ' + app.product : '')))
+                .filter(Boolean).join(' · ');
+        }
+
+        function getApplicationLabel(category) {
+            const text = String(category == null ? '' : category).trim().replace(/^'/, '');
+            return /^l[iı]m[iı]t/.test(text.toLocaleLowerCase('tr-TR')) ? 'Limit öğren' : text || 'Başvuru';
+        }
+
+        // Müşterinin seçili aydaki bütün başvuruları, yeniden eskiye.
+        function getApplicationHistory(item) {
+            const rows = getReferralHistory(item).filter(row => row.sheetName === String(item.sheetName || ''));
+            const dayOf = value => String(value || '').trim().split(/\s+/)[0] || '';
+            const timeOf = value => {
+                const m = String(value || '').match(/^\s*(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+                return m ? Date.UTC(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)) : 0;
+            };
+            const seenPrevious = new Set();
+            const list = [];
+            rows.forEach(row => {
+                const parsed = parseProductCell(row.product);
+                const base = { rowIndex: Number(row.rowIndex || 0), time: timeOf(row.date), status: row.status, result: row.result,
+                    sold: isSaleRecord(row), current: referralRowKey(row) === referralRowKey(item), elsewhere: false };
+                const own = parsed.applications.length > 0 && !parsed.base;
+                if (!own) list.push({ ...base, order: 0, date: dayOf(row.date), label: getApplicationLabel(row.category), product: parsed.base });
+                parsed.applications.forEach((app, i) => list.push({ ...base, order: i + 1, date: app.date || (own ? dayOf(row.date) : ''),
+                    label: 'Elden taksit başvurusu', product: app.product }));
+                // Önceki kayıt bu şubenin listesinde yoksa yalnızca hücrede yazan tarih, tür ve sonuç gösterilir.
+                const previous = parsed.previous;
+                if (!previous || (previous.date && rows.some(other => other !== row && dayOf(other.date) === previous.date))) return;
+                const key = JSON.stringify([previous.date, previous.category]);
+                if (seenPrevious.has(key)) return;
+                seenPrevious.add(key);
+                list.push({ rowIndex: 0, time: timeOf(previous.date), order: 0, date: previous.date, label: getApplicationLabel(previous.category),
+                    product: '', status: '', result: previous.result, sold: previous.result.toLocaleLowerCase('tr-TR') === 'satışa döndü', current: false, elsewhere: true });
+            });
+            return list.sort((a, b) => b.time - a.time || b.rowIndex - a.rowIndex || b.order - a.order);
+        }
+
+        function getOutcomeStyle(resultText, sold) {
+            const result = String(resultText || '').trim().toLocaleLowerCase('tr-TR');
+            return sold ? {tone:'sale',icon:'bag-shopping'} : result.includes('olumsuz') ? {tone:'negative',icon:'circle-minus'} :
+                /tekrar|gelecek|mağaza/.test(result) ? {tone:'followup',icon:'clock'} : {tone:'neutral',icon:'comment-dots'};
+        }
+
+        function renderApplicationHistory(applications) {
+            return `<div class="application-block">
+                <h5 class="application-heading">Başvurular (${applications.length})</h5>
+                <ol class="application-list" aria-label="Müşterinin seçili aydaki başvuruları, yeniden eskiye">
+                    ${applications.map((app, i) => {
+                        const called = app.status.trim().toLocaleLowerCase('tr-TR') === 'arandı';
+                        const uncalled = !app.elsewhere && !app.sold && !called && !app.result.trim();
+                        const text = uncalled ? 'Aranmadı' : app.result || (app.sold ? 'Satışa Döndü' : app.elsewhere ? 'Sonuç yazılmamış' : 'Arandı');
+                        const style = uncalled ? {tone:'uncalled',icon:'phone-slash'} : getOutcomeStyle(app.result, app.sold);
+                        const current = app.current && !(i > 0 && applications[i - 1].current);
+                        const detail = [app.product, app.elsewhere ? 'Bu şubenin listesinde değil' : '', current ? 'Şu an açık olan kayıt' : ''].filter(Boolean).join(' · ');
+                        return `<li class="application-row${app.current ? ' application-row--current' : ''}">
+                            <span class="application-date">${escapeHTML(app.date) || 'Tarih yok'}</span>
+                            <span class="application-type">${escapeHTML(app.label)}${detail ? `<span class="application-detail">${escapeHTML(detail)}</span>` : ''}</span>
+                            <span class="history-badge history-badge--${style.tone}"><i class="fas fa-${style.icon}" aria-hidden="true"></i>${escapeHTML(text)}</span>
+                        </li>`;
+                    }).join('')}
+                </ol>
+            </div>`;
+        }
+
         function getCustomerHistorySummary(item) {
             const history = getReferralHistory(item);
             const sales = history.filter(isSaleRecord);
@@ -1407,7 +1520,10 @@
             const history = getReferralHistory(item).filter(entry =>
                 (isSaleRecord(entry) || entry.result.trim().toLocaleLowerCase('tr-TR').includes('olumsuz')) &&
                 String(entry.sheetName || '') === String(item.sheetName || ''));
-            if (!history.length) {
+            // Tek başvuruda liste, zaten açık olan kaydı tekrar ederdi.
+            const applications = getApplicationHistory(item);
+            const showApplications = applications.length > 1;
+            if (!history.length && !showApplications) {
                 container.innerHTML = '';
                 container.classList.add('hidden');
                 return;
@@ -1424,27 +1540,26 @@
                 <div class="history-heading">
                     <div class="history-title">
                         <span class="history-title-icon" aria-hidden="true"><i class="fas fa-clock-rotate-left"></i></span>
-                        <div><h4>Satış ve Görüşme Geçmişi</h4><p>Bu şube · Seçili ayın satışları ve olumsuz yanıtları</p></div>
+                        <div><h4>Satış ve Görüşme Geçmişi</h4><p>Seçili ayın başvuruları, satışları ve olumsuz yanıtları</p></div>
                     </div>
                     <div class="history-counts" aria-label="Geçmiş özeti">
-                        <span class="history-chip history-chip--sale"><i class="fas fa-bag-shopping" aria-hidden="true"></i>${summary.saleCount} satış</span>
+                        ${history.length ? `<span class="history-chip history-chip--sale"><i class="fas fa-bag-shopping" aria-hidden="true"></i>${summary.saleCount} satış</span>` : ''}
                         ${history.length > sales.length ? `<span class="history-badge history-badge--negative"><i class="fas fa-circle-minus" aria-hidden="true"></i>${history.length - sales.length} olumsuz yanıt</span>` : ''}
                     </div>
                 </div>
+                ${showApplications ? renderApplicationHistory(applications) : ''}
                 ${summary.saleCount ? `<div class="history-sales-summary">
                     <div><h5><i class="fas fa-circle-check" aria-hidden="true"></i>${summary.previousSaleCount ? 'Bu müşteriye daha önce satış yapıldı' : 'Satış kaydı var'}</h5>
                     <p>${summary.previousSaleCount ? summary.previousSaleCount + ' önceki satış kaydı bulunuyor.' : 'Düzenlenen yönlendirmede satış bulunuyor.'}</p></div>
                     <div class="history-total">${summary.totalRevenue > 0 ? `<strong>${formatMoney(summary.totalRevenue)}</strong><span class="history-total-label">${missingAmounts ? 'Tutarı girilen satışların toplamı' : 'Bu ayki satış toplamı'}</span>` : ''}
                         ${missingAmounts ? `<span class="history-amount-missing"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>${missingAmounts === 1 ? 'Satış tutarı girilmemiş' : missingAmounts + ' satışın tutarı girilmemiş'}</span>` : ''}</div>
                 </div>` : ''}
-                <ol class="history-list" aria-label="Seçili aydaki satışlar ve olumsuz yanıtlar">
+                ${history.length ? `<ol class="history-list" aria-label="Seçili aydaki satışlar ve olumsuz yanıtlar">
                     ${summary.history.map(entry => {
                         const isCurrent = referralRowKey(entry) === referralRowKey(item);
                         const sold = isSaleRecord(entry);
                         const called = entry.status.trim().toLocaleLowerCase('tr-TR') === 'arandı';
-                        const result = entry.result.trim().toLocaleLowerCase('tr-TR');
-                        const outcome = sold ? {tone:'sale',icon:'bag-shopping'} : result.includes('olumsuz') ? {tone:'negative',icon:'circle-minus'} :
-                            /tekrar|gelecek|mağaza/.test(result) ? {tone:'followup',icon:'clock'} : {tone:'neutral',icon:'comment-dots'};
+                        const outcome = getOutcomeStyle(entry.result, sold);
                         const dateParts = entry.date.trim().split(/\s+/);
                         const dateText = dateParts.shift() || 'Tarih belirtilmemiş';
                         const timeText = dateParts.join(' ');
@@ -1455,7 +1570,7 @@
                                     ${isCurrent ? '<span class="history-current"><i class="fas fa-pen" aria-hidden="true"></i>Düzenlenen yönlendirme</span>' : '<span class="history-previous">Önceki kayıt</span>'}
                                 </div>
                                 ${entry.lastUpdatedAt ? `<p class="history-customer-number">Son güncelleme: ${escapeHTML(entry.lastUpdatedAt)}</p>` : ''}
-                                <h5 class="history-product">${escapeHTML(entry.product || entry.category) || 'Ürün belirtilmemiş'}</h5>
+                                <h5 class="history-product">${escapeHTML(formatProductCell(entry.product) || entry.category) || 'Ürün belirtilmemiş'}</h5>
                                 ${entry.customerNo ? `<p class="history-customer-number">Müşteri no: <strong>${escapeHTML(entry.customerNo)}</strong></p>` : ''}
                                 <div class="history-outcome">
                                     <span class="history-badge history-badge--${called ? 'called' : 'uncalled'}"><i class="fas fa-${called ? 'phone' : 'phone-slash'}" aria-hidden="true"></i>${called ? 'Arandı' : 'Aranmadı'}</span>
@@ -1466,7 +1581,7 @@
                             </article>
                         </li>`;
                     }).join('')}
-                </ol>
+                </ol>` : ''}
                 <p class="history-edit-hint"><i class="fas fa-arrow-down" aria-hidden="true"></i><span>Kaydı düzenlemek için aşağı kaydırın. Geçmiş kayıtlar bilgi amaçlı gösterilir.</span></p>`;
         }
 
@@ -1658,7 +1773,7 @@
             const saleDate = String(dupSale.date || '').replace(/^(\d{1,2}\.\d{1,2}\.\d{4} \d{1,2}:\d{2}):\d{2}$/, '$1');
             document.getElementById('duplicateWarningDate').textContent = saleDate || '-';
             document.getElementById('duplicateWarningDateRow').style.display = saleDate ? 'flex' : 'none';
-            const product = String(dupSale.product || '').trim();
+            const product = formatProductCell(dupSale.product);
             document.getElementById('duplicateWarningProduct').textContent = product || '-';
             document.getElementById('duplicateWarningProduct').title = product;
             document.getElementById('duplicateWarningProductRow').style.display = product ? 'flex' : 'none';
@@ -2753,6 +2868,7 @@
                 const initials = safeName.replace(/[^a-zA-ZğüşıöçĞÜŞİÖÇ\s]/g, '').trim().split(/\s+/).map(n => n ? n[0] : '').join('').substring(0, 2).toLocaleUpperCase('tr-TR') || "M";
                 const originalIndex = allRecords.findIndex(r => r === item);
                 const historySummary = getCustomerHistorySummary(item);
+                const applicationCount = Math.max(historySummary.referralCount, getApplicationHistory(item).length);
                 const phoneDigits = escapeHTML(item.contact || '').replace(/[^\d+]/g, '');
 
                 tr.innerHTML = `
@@ -2763,7 +2879,7 @@
                                 <div class="customer-name">${safeName}</div>
                                 <div class="customer-meta">${item.customerNo ? `<span class="customer-no">#${escapeHTML(item.customerNo)}</span>` : ''}${escapeHTML(item.date)}</div>
                                 ${item.lastUpdatedAt ? `<div class="customer-meta">Son işlem: ${escapeHTML(item.lastUpdatedAt)}</div>` : ''}
-                                ${historySummary.referralCount > 1 ? `<button type="button" onclick="openEditModal(${originalIndex})" class="customer-history-link">${historySummary.referralCount} yönlendirme · Geçmişi gör</button>` : ''}
+                                ${applicationCount > 1 ? `<button type="button" onclick="openEditModal(${originalIndex})" class="customer-history-link">${applicationCount} başvuru · Geçmişi gör</button>` : ''}
                             </div>
                         </div>
                     </td>
@@ -2779,7 +2895,7 @@
                     <td data-label="Ürün">
                         <div class="customer-product flex flex-col">
                             <div class="customer-category">${escapeHTML(item.category) || '-'}</div>
-                            <div class="customer-item" title="${escapeHTML(item.product)}">${escapeHTML(item.product) || '-'}</div>
+                            <div class="customer-item" title="${escapeHTML(item.product)}">${escapeHTML(formatProductCell(item.product)) || '-'}</div>
                         </div>
                     </td>
                     <td data-label="Durum">

@@ -189,7 +189,12 @@ run("renderCustomerHistory({...customerFixture,existingSales:[],referralHistory:
 assert.equal(get('customerHistory').classList.contains('hidden'), false, 'Negative outcomes must remain visible without sales');
 assert.ok(!get('customerHistory').innerHTML.includes('history-sales-summary'), 'Negative outcomes must not contribute to sale totals');
 run("renderCustomerHistory({...customerFixture,existingSales:[],referralHistory:[{...customerFixture,rowIndex:99,result:'Tekrar Aranacak',note:'Gizli takip notu'}]})");
-assert.equal(get('customerHistory').classList.contains('hidden'), true, 'Hide history when there are neither sales nor negative outcomes');
+assert.equal(get('customerHistory').classList.contains('hidden'), false, 'Two applications are listed even without sales or negative outcomes');
+assert.match(get('customerHistory').innerHTML, /Başvurular \(2\)/);
+assert.match(get('customerHistory').innerHTML, /Tekrar Aranacak/);
+assert.ok(!get('customerHistory').innerHTML.includes('Gizli takip notu'), 'Follow-up notes stay out of the list');
+run("renderCustomerHistory({...customerFixture,existingSales:[],referralHistory:[]})");
+assert.equal(get('customerHistory').classList.contains('hidden'), true, 'A single open application has no history to show');
 assert.equal(get('customerHistory').innerHTML, '', 'Clear old history content when opening a customer without sales');
 
 const dangerous = '<img src=x onerror=alert(1)>';
