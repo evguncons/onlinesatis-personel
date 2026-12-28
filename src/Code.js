@@ -312,27 +312,30 @@ function getCustomerKey_(contact, customerNo, name) {
 
 function parseCiro_(val) {
   if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
-  let text = String(val == null ? '' : val).trim().replace(/^'/,'').replace(/TRY|TL|₺/gi,'').replace(/\s/g,'');
-  if (!/^[+-]?\d[\d.,]*$/.test(text)) return 0;
-  const sign = text[0] === '-' ? -1 : 1;
-  text = text.replace(/^[+-]/,'');
-  const dot = text.lastIndexOf('.'), comma = text.lastIndexOf(',');
-  if (dot >= 0 && comma >= 0) {
-    const decimal = dot > comma ? '.' : ',';
-    const group = decimal === '.' ? ',' : '.';
-    const parts = text.split(decimal);
-    if (parts.length !== 2 || !/^\d{1,2}$/.test(parts[1])) return 0;
-    const groups = parts[0].split(group);
-    if (groups.length > 1 && (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(value=>!/^\d{3}$/.test(value)))) return 0;
-    text = groups.join('') + '.' + parts[1];
-  } else if (dot >= 0 || comma >= 0) {
-    const parts = text.split(dot >= 0 ? '.' : ',');
-    if (parts.length > 1 && /^\d{1,3}$/.test(parts[0]) && parts.slice(1).every(value=>/^\d{3}$/.test(value))) text = parts.join('');
-    else if (parts.length === 2 && /^\d+$/.test(parts[0]) && /^\d{1,2}$/.test(parts[1])) text = parts.join('.');
-    else return 0;
+  // CRM ile aynı okuma: "5.000 + 3.000" toplanır; birden çok ayrı sayı içeren metinden tutar uydurulmaz, 0 döner ve satış "tutarı eksik" görünür.
+  let total = 0;
+  for (const part of String(val == null ? '' : val).trim().split('+')) {
+    const numbers = part.replace(/(\d)\s+(?=\d{3}(?!\d))/g,'$1').match(/-?\s*\d[\d.,]*/g) || [];
+    if (numbers.length > 1) return 0;
+    if (!numbers.length) continue;
+    let text = numbers[0].replace(/\s/g,'').replace(/[.,]+$/,'');
+    const dot = text.lastIndexOf('.'), comma = text.lastIndexOf(',');
+    if (dot >= 0 && comma >= 0) text = comma > dot ? text.replace(/\./g,'').replace(',','.') : text.replace(/,/g,'');
+    else if (/^-?\d+(\.\d{3})+$/.test(text) || /^-?\d{1,3}(,\d{3})+$/.test(text)) text = text.replace(/[.,]/g,'');
+    else if ((text.match(/[.,]/g) || []).length > 1) return 0;
+    else text = text.replace(',','.');
+    const amount = Number(text);
+    if (!Number.isFinite(amount)) return 0;
+    total += amount;
   }
-  const amount = sign * Number(text);
-  return Number.isFinite(amount) ? amount : 0;
+  return total;
+}
+
+// Satırın satış olup olmadığına tek yerden karar verilir: liste, ciro, sıralama ve mükerrer denetimi aynı kuralı kullanır.
+// index.html içindeki isSaleRecord ile aynı kalmalıdır.
+function isSaleRow_(row) {
+  const text = value => String(value == null ? '' : value).normalize('NFC').replace(/\s+/g,' ').trim().replace(/^'/,'').toLocaleLowerCase('tr-TR');
+  return /^evet(?!\p{L})/u.test(text(row[12])) || /^(satışa döndü|satış yapıldı|olumlu satış)(?!\p{L})/u.test(text(row[9]));
 }
 
 function getSaleAmount_(row) {
@@ -594,7 +597,7 @@ function updateCustomer_(data, duplicateConfirmation, match) {
   let rowRange = sheet.getRange(r, 1, 1, 15);
   let rowData = rowRange.getValues()[0];
   const originalSale = {
-    sold: String(rowData[12] || '').trim().toLocaleLowerCase('tr-TR') === 'evet' || String(rowData[9] || '').trim().toLocaleLowerCase('tr-TR') === 'satışa döndü',
+    sold: isSaleRow_(rowData),
     phone:getCompareNum_(rowData[4]),customerNo:String(rowData[5] || '').trim().toLocaleLowerCase('tr-TR'),
     cents:Math.round(getSaleAmount_(rowData) * 100)
   };
@@ -705,7 +708,7 @@ function readRecentRecords_(branchName, monthStr) {
         if (nameVal === "" && contactVal === "" && customerNoVal === "") continue;
 
         let amount = getSaleAmount_(row);
-        const isSold = String(row[12] || "").trim().toLowerCase() === 'evet' || String(row[9] || "").trim().toLowerCase() === 'satışa döndü';
+        const isSold = isSaleRow_(row);
         
         if (isSold && amount > 0) totalRevenue += Math.round(amount * 100);
 
@@ -817,7 +820,7 @@ function buildLeaderboardData_() {
           let customerNoVal = String(data[i][5] || "").trim();
           if (nameVal === "" && contactVal === "" && customerNoVal === "") continue;
 
-          let isSold = String(data[i][12]).trim().toLowerCase() === 'evet' || String(data[i][9]).trim().toLowerCase() === 'satışa döndü';
+          let isSold = isSaleRow_(data[i]);
           let amount = getSaleAmount_(data[i]);
           
           if (isSold && amount > 0) {
@@ -912,9 +915,7 @@ function checkDuplicateSale_(sheet, contact, customerNo, amount, excludeRow, con
     const samePhone = phone.length >= 7 && getCompareNum_(row[4]) === phone;
     const sameNumber = number && String(row[5] || '').trim().toLocaleLowerCase('tr-TR').replace(/^'/, '') === number;
     if (!samePhone && !sameNumber) return;
-    const sold = String(row[12] || '').trim().toLocaleLowerCase('tr-TR') === 'evet' ||
-      String(row[9] || '').trim().toLocaleLowerCase('tr-TR') === 'satışa döndü';
-    if (!sold) return;
+    if (!isSaleRow_(row)) return;
     if (!sameSheet) {
       // Önceki ayın sayfasında yalnızca son 30 gün içindeki satışlar sayılır.
       const rowDate = parseRecordDate_(row[0]);
