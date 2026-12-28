@@ -854,7 +854,7 @@
     <script>
         const API_URL = 'https://script.google.com/macros/s/AKfycbwQ7j5NSTaojKhdVKPehsYKqZSCljBBzvywmCf8S7ZXSAYjz3OsXUOMG-9NnMZdRzht/exec';
         // Dağıtım betiği (npm run deploy / GitHub Actions) bu değeri sürüm kimliğiyle değiştirir.
-        const APP_VERSION = '20261228-1250-7ee6457';
+        const APP_VERSION = '20261228-1550-a8d399e';
         
         const FALLBACK_BRANCHES = [
             'İnegöl Şubesi', 'Paşabahçe Şubesi', 'Çekmeköy Şubesi',
@@ -1137,7 +1137,7 @@
                         const called = app.status.trim().toLocaleLowerCase('tr-TR') === 'arandı';
                         const uncalled = !app.elsewhere && !app.sold && !called && !app.result.trim();
                         const current = app.current && !(i > 0 && applications[i - 1].current);
-                        // Yalnızca açık olan son başvuru aranmayı bekler; eskilerin yerine yenisi açılmıştır.
+                        // Yalnızca açık olan kayıt aranmayı bekler; diğer aranmamış satırlar aynı müşterinin tekrar başvurusudur.
                         const superseded = uncalled && !current;
                         const text = superseded ? 'Yeniden başvurdu' : uncalled ? 'Aranmadı' : app.result || (app.sold ? 'Satışa Döndü' : app.elsewhere ? 'Sonuç yazılmamış' : 'Arandı');
                         const style = superseded ? {tone:'neutral',icon:'rotate-right'} : uncalled ? {tone:'uncalled',icon:'phone-slash'} : getOutcomeStyle(app.result, app.sold);
@@ -1213,6 +1213,21 @@
             return Number(record.rowIndex || 0) >= Number(other.rowIndex || 0);
         }
 
+        // Daha önce aranmış müşteriyi son görüşmesi, hiç aranmamış müşteriyi son başvurusu temsil eder.
+        // Sunucudaki representsCustomer_ ile aynı kural: yeniden başvuran müşteri "aranmadı" olarak geri düşmez.
+        function representsCustomer(record, other) {
+            const called = !isUncalledRecord(record);
+            return called !== !isUncalledRecord(other) ? called : isNewerRecord(record, other);
+        }
+
+        // Aranmış müşterinin son görüşmesinden sonra gelen en yeni başvurusu; yoksa null.
+        function getReapplication(item) {
+            if (isUncalledRecord(item)) return null;
+            return getReferralHistory(item).filter(row => row.sheetName === String(item.sheetName || '') &&
+                referralRowKey(row) !== referralRowKey(item) && isUncalledRecord(row) && !isSaleRecord(row) && isNewerRecord(row, item))
+                .reduce((latest, row) => !latest || isNewerRecord(row, latest) ? row : latest, null);
+        }
+
         function deduplicateRecords(records) {
             if (!Array.isArray(records)) return [];
             const map = new Map();
@@ -1239,8 +1254,7 @@
                         }
                     }
 
-                    // Müşterinin durumunu son başvurusu belirler; eski "aranmadı" satırları ayrıca sayılmaz.
-                    const chosenItem = isNewerRecord(item, existing) ? { ...item } : existing;
+                    const chosenItem = representsCustomer(item, existing) ? { ...item } : existing;
                     chosenItem.existingSales = mergedSales;
                     chosenItem.referralHistory = getReferralHistory({ ...chosenItem, referralHistory: [...getReferralHistory(existing), ...getReferralHistory(item)] });
                     chosenItem.referralCount = Math.max(chosenItem.referralHistory.length, Number(existing.referralCount) || 0, Number(item.referralCount) || 0);
@@ -2647,6 +2661,7 @@
                 const phoneDigits = escapeHTML(item.contact || '').replace(/[^\d+]/g, '');
 
                 const uncalled = isUncalledRecord(item);
+                const again = getReapplication(item);
                 const lateDays = isOverdueRecord(item) ? waitingDays(item) : 0;
                 if (uncalled) tr.className += ' is-uncalled';
                 if (lateDays) tr.className += ' is-overdue';
@@ -2673,6 +2688,7 @@
                     <td class="c-status">
                         <span class="status-badge ${st.cls}"><span class="status-dot"></span>${st.label}</span>
                         ${lateDays ? `<span class="late">${lateDays} gündür bekliyor</span>` : ''}
+                        ${again ? `<div class="cell-sub">Yeniden başvurdu${again.date ? ' ' + escapeHTML(shortDay(again.date).split(' ')[0]) : ''}</div>` : ''}
                         ${historySummary.previousSaleCount ? '<div class="cell-sub">Önceki satış var</div>' : ''}
                     </td>
                     <td class="c-sale">
