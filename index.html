@@ -121,7 +121,7 @@
         .status-chip[data-q="gelecek"] .chip-dot { --g:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 10v10h16V10M9 20v-6h6v6M3 9l1.500-5h15L21 9a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z%22/%3E%3C/svg%3E"); }
         .status-chip[data-q="satis"] .chip-dot { --g:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0%22/%3E%3C/svg%3E"); }
         .status-chip[data-q="olumsuz"] .chip-dot { --g:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M15 9l-6 6M9 9l6 6%22/%3E%3C/svg%3E"); }
-        .status-chip[data-q="eksik"] .chip-dot { --g:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M12 7.500v5M12 16v.01%22/%3E%3C/svg%3E"); }
+        .status-chip:is([data-q="eksik"],[data-q="celiski"]) .chip-dot { --g:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M12 7.500v5M12 16v.01%22/%3E%3C/svg%3E"); }
         .chip-count { font-variant-numeric:tabular-nums; }
 
         /* --- Sayfa başlığı --- */
@@ -346,7 +346,7 @@
             --bg:#f2eff2; --side:#faf5f8; --field:#f6f3f6; --accent-soft:#fbe6ee; }
 
         /* Menü */
-        .status-chip { --tile:var(--c-gray); } .status-chip[data-q="aranmadi"] { --tile:var(--accent); } .status-chip[data-q="geciken"] { --tile:var(--c-red); } .status-chip:is([data-q="tekrar"],[data-q="eksik"]) { --tile:var(--c-orange); } .status-chip[data-q="gelecek"] { --tile:var(--c-blue); } .status-chip[data-q="satis"] { --tile:var(--c-green); }
+        .status-chip { --tile:var(--c-gray); } .status-chip[data-q="aranmadi"] { --tile:var(--accent); } .status-chip:is([data-q="geciken"],[data-q="celiski"]) { --tile:var(--c-red); } .status-chip:is([data-q="tekrar"],[data-q="eksik"]) { --tile:var(--c-orange); } .status-chip[data-q="gelecek"] { --tile:var(--c-blue); } .status-chip[data-q="satis"] { --tile:var(--c-green); }
         .chip-dot { display:grid; place-items:center; width:20px; height:20px; background:none; mask:none; -webkit-mask:none; }
         .chip-dot::before { content:''; width:18px; height:18px; background:var(--tile); mask:var(--g) center/contain no-repeat; -webkit-mask:var(--g) center/contain no-repeat; }
         .rail-queues { overflow-x:hidden; }
@@ -381,8 +381,13 @@
             .filters { gap:8px; } .filters #monthFilter { width:140px; } .filters #filterStatus { width:148px; } .filters #sortOrder { width:150px; } .task { padding:12px; gap:10px; } .task-icon { display:none; }
             #statusChips .status-chip { gap:8px; padding:0 8px; font-size:13.5px; } .stat:first-child { flex-grow:1.3; } .th-phone { width:146px; } .th-sale { width:118px; } .th-date { width:128px; } .th-action { width:96px; } .c-name .cell-sub { gap:0 6px; font-size:12px; } .customer-history-link { font-size:12px; }
         }
+        /* Beş uyarı birden görünürse kartlar sıkışmasın. */
+        @media (min-width:1180px) and (max-width:1599px) {
+            .tasks:has(.task:nth-child(5 of .task:not(.hidden))) { gap:10px; } .tasks:has(.task:nth-child(5 of .task:not(.hidden))) .task { padding:12px; gap:8px; } .tasks:has(.task:nth-child(5 of .task:not(.hidden))) .task-icon { display:none; }
+            .tasks:has(.task:nth-child(5 of .task:not(.hidden))) .btn { padding-inline:12px; } .c-name .cell-sub { flex-wrap:wrap; }
+        }
         @media (max-width:1179px) {
-            .tasks { grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:12px; } .tasks > .task:last-child:nth-child(odd) { grid-column:1/-1; }
+            .tasks { grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:12px; } .tasks > .task:nth-last-child(1 of .task:not(.hidden)):nth-child(odd of .task:not(.hidden)) { grid-column:1/-1; }
             .list { display:block; } .list-tools { display:contents; } .filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:14px; border-radius:var(--r-card); background:#fff; box-shadow:var(--shadow); } .filters .btn { align-self:end; } .filter .modern-input { font-size:15px; }
             .list-bar { background:rgba(242,239,242,.88); } .list-bar .search { flex:1 0 100%; }
         }
@@ -394,6 +399,8 @@
 
         /* Liste satırları */
         .crm-row:has(.st-red) .avatar { background:#f9dbe6; color:var(--accent-press); } .crm-row:has(.st-green) .avatar { background:#d8eedf; color:#14652f; } .crm-row:has(.st-blue) .avatar { background:#d9e8fa; color:#084f9e; } .crm-row:has(.st-purple) .avatar { background:#fae6cb; color:#8a4200; } .crm-row.is-overdue .avatar { background:#f9d9d6; color:#98101a; }
+        .sale-conflict { font-size:12.5px; font-weight:500; line-height:1.4; color:#ab1219; white-space:nowrap; } .has-conflict .sale-amount { color:#ab1219; }
+        .edit-conflict { padding:14px 16px; border-radius:12px; background:#fbe4e2; color:var(--ink); font-size:14px; line-height:1.5; } .edit-conflict.hidden { display:none; } .edit-conflict strong { display:block; margin-bottom:4px; font-weight:600; color:#ab1219; } .edit-conflict p { margin:0; }
         .sale-amount { color:var(--green); } .late { display:block; margin:2px 0 0 10px; font-size:12.5px; font-weight:500; line-height:1.4; color:#ab1219; } .is-overdue .status-badge { --tint:#fbe0dd; --tone:#98101a; }
         .is-overdue .row-btn { background:#fbe4e2; color:#98101a; }
         @media (max-width:1179px) { .late { margin-left:0; } }
@@ -622,6 +629,11 @@
                     <div class="task-copy"><strong id="callbackCount">0</strong><span>Tekrar aranacak</span></div>
                     <button type="button" class="btn" onclick="showQueue('tekrar')" aria-label="Tekrar aranacak müşterileri listele">Listele</button>
                 </div>
+                <div id="conflictNotification" class="task task-red hidden">
+                    <span class="task-icon" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg></span>
+                    <div class="task-copy"><strong id="conflictCount">0</strong><span>Sonucu hatalı satış</span></div>
+                    <button type="button" class="btn" onclick="showQueue('__conflict')" aria-label="Tutarı yazılı ama sonucu satış olmayan kayıtları listele">Listele</button>
+                </div>
                 <div id="missingInfoNotification" class="task task-violet hidden">
                     <span class="task-icon" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg></span>
                     <div class="task-copy"><strong id="missingInfoCount">0</strong><span>Eksik satış bilgisi</span><span id="missingInfoMessage" class="sr-only"></span></div>
@@ -736,6 +748,7 @@
                     </details>
                     <section class="edit-panel edit-result">
                         <h4 class="sr-only">Arama sonucu</h4>
+                        <div id="editConflict" class="edit-conflict hidden" role="note"></div>
                         <div class="edit-step" id="step1box">
                             <span class="edit-label" id="lblStatus">Müşteriye ulaştınız mı?</span>
                             <select id="m_status" class="choice-source"><option value="" selected>Seçiniz...</option><option value="aranmadı">Aranmadı</option><option value="arandı">Arandı</option></select>
@@ -854,7 +867,7 @@
     <script>
         const API_URL = 'https://script.google.com/macros/s/AKfycbwQ7j5NSTaojKhdVKPehsYKqZSCljBBzvywmCf8S7ZXSAYjz3OsXUOMG-9NnMZdRzht/exec';
         // Dağıtım betiği (npm run deploy / GitHub Actions) bu değeri sürüm kimliğiyle değiştirir.
-        const APP_VERSION = '20261228-1755-028f679';
+        const APP_VERSION = '20261228-1814-0b7299f';
         
         const FALLBACK_BRANCHES = [
             'İnegöl Şubesi', 'Paşabahçe Şubesi', 'Çekmeköy Şubesi',
@@ -1017,8 +1030,30 @@
         // Sunucudaki isSaleRow_ ile aynı kural.
         function isSaleRecord(item) {
             const text = value => String(value == null ? '' : value).normalize('NFC').replace(/\s+/g, ' ').trim().replace(/^'/, '').toLocaleLowerCase('tr-TR');
-            return /^evet(?!\p{L})/u.test(text(item.isOrder)) || /^(satışa döndü|satış yapıldı|olumlu satış)(?!\p{L})/u.test(text(item.result));
+            return /^evet(?!\p{L})/u.test(text(item.isOrder)) || isSaleResult(item.result);
         }
+
+        function isSaleResult(result) {
+            const text = String(result == null ? '' : result).normalize('NFC').replace(/\s+/g, ' ').trim().replace(/^'/, '').toLocaleLowerCase('tr-TR');
+            return /^(satışa döndü|satış yapıldı|olumlu satış)(?!\p{L})/u.test(text);
+        }
+
+        // Satış tutarı veya onayı duran, ama görüşme sonucu satış olmayan satır (ör. 29.889 ₺ + "Bilgi verildi, olumsuz").
+        // Hangisinin doğru olduğunu yalnızca şube bilir; tutar kendiliğinden silinmez, düzeltilmesi istenir.
+        function isConflictSale(item) {
+            return String(item.result || '').trim() !== '' && !isSaleResult(item.result) && (isSaleRecord(item) || parseCurrency(item.amount) > 0);
+        }
+
+        // Kontrol, müşterinin seçili aydaki her satırına bakar: hatalı satır daha yeni bir görüşmenin arkasında kalabilir.
+        function getIssueRows(records, test) {
+            return records.flatMap(item => getReferralHistory(item)
+                .filter(row => row.sheetName === String(item.sheetName || '') && hasCustomerData(row) && test(row))
+                .map(row => referralRowKey(row) === referralRowKey(item) ? item :
+                    { ...row, isHistoryRow: true, referralHistory: item.referralHistory, existingSales: item.existingSales, referralCount: item.referralCount }));
+        }
+
+        // Kontrol listelerinde her satır yalnızca kendi tutarını gösterir; müşterinin diğer satışları karışmaz.
+        const ownRowOnly = item => ({ ...item, referralHistory: [], existingSales: [] });
 
         function getReferralHistory(item) {
             const rows = new Map();
@@ -1161,7 +1196,8 @@
             const history = getReferralHistory(item);
             const sales = history.filter(isSaleRecord);
             return {
-                history, sales, saleCount: sales.length, missingAmounts: sales.filter(sale => !(sale.amount > 0)).length,
+                history, sales, saleCount: sales.length, missingAmounts: sales.filter(sale => !(sale.amount > 0) && !isConflictSale(sale)).length,
+                conflictRevenue: sales.filter(isConflictSale).reduce((sum, sale) => sum + Math.max(0, Math.round(sale.amount*100)), 0)/100,
                 totalRevenue: sales.reduce((sum, sale) => sum + Math.max(0, Math.round(sale.amount*100)), 0)/100,
                 referralCount: Math.max(history.length, Number(item.referralCount) || 0),
                 previousSaleCount: sales.filter(sale => referralRowKey(sale) !== referralRowKey(item)).length
@@ -1269,6 +1305,8 @@
         let leaderboardData = []; 
         let allRecords = []; 
         let missingInfoRecords = []; 
+        let conflictRecords = [];
+        let renderedRows = [];
         let currentFilteredData = [];
         let currentPage = 1;
         let activeFilterMode = 'default';
@@ -1841,6 +1879,7 @@
             input.disabled = !isSale;
             input.required = isSale;
             if (!isSale) input.value = '';
+            else if (!input.value && editConflictAmount) input.value = editConflictAmount;
             if (amountBadge) amountBadge.classList.toggle('hidden', !isSale);
             if (custNoInput) custNoInput.required = isSale;
 
@@ -2032,6 +2071,7 @@
         function updateDashboardMetrics() {
             let monthRevenue = 0;
             let missingAmounts = 0;
+            let conflictRevenue = 0;
             let calledCount = 0;
             let salesCount = 0;
             let todayCalledCount = 0;
@@ -2051,6 +2091,7 @@
                 if (called.some(entry => (entry.lastUpdatedAt || entry.date).includes(todayPrefix))) todayCalledCount++;
                 monthRevenue += Math.round(summary.totalRevenue * 100);
                 missingAmounts += summary.missingAmounts;
+                conflictRevenue += Math.round(summary.conflictRevenue * 100);
             });
 
             const metricMonth = document.getElementById('metricMonthRevenue');
@@ -2058,7 +2099,7 @@
             
             // Tutarı yazılmamış satış ciroya giremez; eksik toplam sessizce tam gibi gösterilmez.
             const revenueNote = document.getElementById('metricMonthRevenueNote');
-            if (revenueNote) revenueNote.textContent = missingAmounts ? `${missingAmounts} satışın tutarı eksik` : 'Seçili ay';
+            if (revenueNote) revenueNote.textContent = conflictRevenue ? `${formatMoney(conflictRevenue / 100)} kontrol bekliyor` : missingAmounts ? `${missingAmounts} satışın tutarı eksik` : 'Seçili ay';
 
             const metricConv = document.getElementById('metricConversion');
             const metricConvDetail = document.getElementById('metricConversionDetail');
@@ -2169,7 +2210,7 @@
                     customerSaves.delete(key);
                     if (index >= 0 && state.previousRecord) {
                         allRecords[index] = state.previousRecord;
-                        updateDashboardMetrics(); renderTable();
+                        checkMissingInfo(allRecords); updateDashboardMetrics(); renderTable();
                     }
                     recordsRequestVersion++; activeRecordsRequest = null;
                     refreshData(true, false, true);
@@ -2356,9 +2397,11 @@
         }
 
         function checkMissingInfo(records) {
-            missingInfoRecords = records.filter(item => {
+            conflictRecords = getIssueRows(records, isConflictSale);
+            updateTask('conflict', conflictRecords.length);
+            missingInfoRecords = getIssueRows(records, item => {
                 // Ciroya satış olarak giren her kayıt denetlenir.
-                if (!isSaleRecord(item)) return false;
+                if (!isSaleRecord(item) || isConflictSale(item)) return false;
 
                 const amount = parseCurrency(getRevenue(item));
                 const customerNo = String(item.customerNo || "").trim();
@@ -2387,6 +2430,19 @@
             document.getElementById('filterStatus').value = '';
             renderTable();
             showToast("Eksik bilgili satışlar listelendi.", "success");
+        }
+
+        function filterConflicts() {
+            activeFilterMode = 'conflict';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterStatus').value = '';
+            renderTable();
+            showToast('Tutarı yazılı ama sonucu satış olmayan kayıtlar listelendi.');
+        }
+
+        // Satır kontrolü yapan listeler; diğer bütün görünümlerde null döner.
+        function issueRecords() {
+            return activeFilterMode === 'missingInfo' ? missingInfoRecords : activeFilterMode === 'conflict' ? conflictRecords : null;
         }
 
         function isUncalledRecord(item) {
@@ -2506,17 +2562,19 @@
             { value: 'gelecek', key: 'gelecek', label: 'Mağazaya Gelecek', color: '#2563eb' },
             { value: 'satışa döndü', key: 'satis', label: 'Satış', color: '#059669' },
             { value: 'olumsuz', key: 'olumsuz', label: 'Olumsuz', color: '#94a3b8' },
-            { value: '__missing', key: 'eksik', label: 'Eksik Bilgi', color: '#f59e0b' }
+            { value: '__missing', key: 'eksik', label: 'Eksik Bilgi', color: '#f59e0b' },
+            { value: '__conflict', key: 'celiski', label: 'Sonucu Hatalı', color: '#c4161c' }
         ];
 
         function renderStatusChips() {
             const host = document.getElementById('statusChips');
             if (!host || typeof document.createElement !== 'function') return;
             const records = allRecords.filter(hasCustomerData);
-            const current = activeFilterMode === 'missingInfo' ? '__missing' : document.getElementById('filterStatus').value;
+            const current = activeFilterMode === 'missingInfo' ? '__missing' : activeFilterMode === 'conflict' ? '__conflict' : document.getElementById('filterStatus').value;
             const html = STATUS_CHIPS.map(chip => {
-                const count = chip.value === '__missing' ? missingInfoRecords.length : records.filter(item => matchesStatusFilter(item, chip.value)).length;
-                if (chip.value === '__missing' && !count) return '';
+                const issues = chip.value === '__missing' ? missingInfoRecords : chip.value === '__conflict' ? conflictRecords : null;
+                const count = issues ? issues.length : records.filter(item => matchesStatusFilter(item, chip.value)).length;
+                if (issues && !count) return '';
                 const pressed = current === chip.value;
                 return `<button type="button" class="status-chip" data-q="${chip.key}" style="--chip-color:${chip.color}" aria-pressed="${pressed}" onclick="applyStatusChip('${chip.value}')"><span class="chip-dot" aria-hidden="true"></span>${chip.label}<span class="chip-count">${count}</span></button>`;
             }).join('');
@@ -2525,7 +2583,7 @@
             if (statusSelect.value) statusSelect.classList.add('is-set');
             else statusSelect.classList.remove('is-set');
             const title = document.getElementById('queueTitle');
-            const names = { '': 'Tüm müşteriler', 'aranmadı': 'Aranmayı bekleyenler', geciken: 'Geciken müşteriler', 'arandı': 'Arananlar', tekrar: 'Tekrar aranacaklar', gelecek: 'Mağazaya gelecekler', 'satışa döndü': 'Satışa dönenler', olumsuz: 'Olumsuz sonuçlananlar', __missing: 'Eksik satış bilgisi olanlar' };
+            const names = { '': 'Tüm müşteriler', 'aranmadı': 'Aranmayı bekleyenler', geciken: 'Geciken müşteriler', 'arandı': 'Arananlar', tekrar: 'Tekrar aranacaklar', gelecek: 'Mağazaya gelecekler', 'satışa döndü': 'Satışa dönenler', olumsuz: 'Olumsuz sonuçlananlar', __missing: 'Eksik satış bilgisi olanlar', __conflict: 'Sonucu hatalı satışlar' };
             if (title) title.textContent = names[current] || names[''];
         }
 
@@ -2544,6 +2602,7 @@
         function applyStatusChip(value) {
             currentPage = 1;
             if (value === '__missing') { filterMissingInfo(); return; }
+            if (value === '__conflict') { filterConflicts(); return; }
             activeFilterMode = 'default';
             document.getElementById('filterStatus').value = value;
             renderTable();
@@ -2572,10 +2631,8 @@
             
             const statusFilter = document.getElementById('filterStatus').value.toLocaleLowerCase('tr-TR');
             
-            let sourceData = allRecords;
-            if (activeFilterMode === 'missingInfo') {
-                sourceData = missingInfoRecords;
-            }
+            const issues = issueRecords();
+            const sourceData = issues || allRecords;
 
             const filteredData = sourceData.filter(item => {
                 const hasData = (item.name && String(item.name).trim() !== "") || 
@@ -2584,7 +2641,7 @@
                                 
                 if (!hasData) return false;
                 
-                if ((activeFilterMode === 'missingInfo') && rawTerm === '') return true; 
+                if (issues && rawTerm === '') return true; 
 
                 const nameNorm = normalizeSearchText(item.name);
                 const productNorm = normalizeSearchText(item.product);
@@ -2617,7 +2674,7 @@
                     matchesSearch = textMatch || phoneMatch;
                 }
                 
-                if (activeFilterMode === 'missingInfo') {
+                if (issues) {
                     return matchesSearch;
                 }
 
@@ -2635,7 +2692,7 @@
                     <button type="button" class="btn" onclick="resetFilters()">Tüm müşterileri göster</button>
                 </div></td></tr>`;
                 updatePaginationControls(0);
-                if (activeFilterMode === 'missingInfo' && missingInfoRecords.length === 0) activeFilterMode = 'default';
+                if (issues && issues.length === 0) activeFilterMode = 'default';
                 return;
             }
 
@@ -2644,6 +2701,7 @@
             if (currentPage > totalPages) currentPage = 1;
 
             const pageData = filteredData.slice((currentPage - 1) * rowsPerPage, currentPage * rowsPerPage);
+            renderedRows = pageData;
             
             const fragment = document.createDocumentFragment();
 
@@ -2655,21 +2713,25 @@
 
                 const safeName = escapeHTML(item.name || "Müşteri");
                 const originalIndex = allRecords.findIndex(r => r === item);
-                const historySummary = getCustomerHistorySummary(item);
+                // Kontrol listesindeki eski satır allRecords içinde değildir; doğrudan o satır açılır.
+                const openCall = originalIndex >= 0 ? `openEditModal(${originalIndex})` : `openEditModal(-1, renderedRows[${index}])`;
+                const conflict = isConflictSale(item);
+                const historySummary = getCustomerHistorySummary(issues ? ownRowOnly(item) : item);
                 const applicationCount = Math.max(historySummary.referralCount, getApplicationHistory(item).length);
                 const phoneDigits = escapeHTML(item.contact || '').replace(/[^\d+]/g, '');
 
                 const uncalled = isUncalledRecord(item);
                 const again = getReapplication(item);
                 const lateDays = isOverdueRecord(item) ? waitingDays(item) : 0;
+                if (conflict) tr.className += ' has-conflict';
                 if (uncalled) tr.className += ' is-uncalled';
                 if (lateDays) tr.className += ' is-overdue';
-                tr.onclick = event => { if (!event.target.closest('a,button') && !String(window.getSelection ? window.getSelection() : '')) openEditModal(originalIndex); };
+                tr.onclick = event => { if (!event.target.closest('a,button') && !String(window.getSelection ? window.getSelection() : '')) openEditModal(originalIndex, originalIndex < 0 ? item : undefined); };
                 tr.innerHTML = `
                     <td class="c-name">
                         <div class="who"><div class="avatar" aria-hidden="true">${escapeHTML(initialsOf(item.name))}</div><div>
                             <div class="customer-name">${safeName}</div>
-                            <div class="cell-sub">${[item.customerNo ? `<span>#${escapeHTML(item.customerNo)}</span>` : '', applicationCount > 1 ? `<button type="button" onclick="openEditModal(${originalIndex})" class="customer-history-link">${applicationCount} başvuru</button>` : ''].filter(Boolean).join('')}</div>
+                            <div class="cell-sub">${[item.customerNo ? `<span>#${escapeHTML(item.customerNo)}</span>` : '', applicationCount > 1 ? `<button type="button" onclick="${openCall}" class="customer-history-link">${applicationCount} başvuru</button>` : ''].filter(Boolean).join('')}</div>
                         </div></div>
                     </td>
                     <td class="c-phone">
@@ -2695,15 +2757,15 @@
                                 ${historySummary.totalRevenue > 0
                                     ? `<span class="sale-amount">${formatMoney(historySummary.totalRevenue)}</span>`
                                     : `<span class="amount-missing-badge"><i class="fas fa-exclamation-circle" aria-hidden="true"></i> Tutar eksik</span>`}
-                                <span class="sale-count">${historySummary.saleCount} satış · ${historySummary.totalRevenue > 0 && historySummary.missingAmounts ? historySummary.missingAmounts + ' tutar eksik' : 'seçili ay'}</span>
-                            </div>` : '<span class="sale-none">—</span>'}
+                                ${conflict ? '<span class="sale-conflict">Sonuç satış değil</span>' : `<span class="sale-count">${historySummary.saleCount} satış · ${historySummary.totalRevenue > 0 && historySummary.missingAmounts ? historySummary.missingAmounts + ' tutar eksik' : 'seçili ay'}</span>`}
+                            </div>` : conflict ? `<div class="customer-sale"><span class="sale-amount">${formatMoney(item.amount)}</span><span class="sale-conflict">Sonuç satış değil</span></div>` : '<span class="sale-none">—</span>'}
                     </td>
                     <td class="c-date">
                         <div class="cell-date">${escapeHTML(shortDay(item.date))}</div>
                         ${item.lastUpdatedAt ? `<div class="cell-sub">İşlem ${escapeHTML(shortDay(item.lastUpdatedAt))}</div>` : ''}
                     </td>
                     <td class="c-action">
-                        <button type="button" onclick="openEditModal(${originalIndex})" class="btn row-btn">${uncalled ? 'Sonuç gir' : 'Düzenle'}</button>
+                        <button type="button" onclick="${openCall}" class="btn row-btn">${conflict ? 'Düzelt' : uncalled ? 'Sonuç gir' : 'Düzenle'}</button>
                     </td>
                 `;
 
@@ -2738,13 +2800,17 @@
         }
 
         let editIdentity = null;
-        function openEditModal(index) {
+        let editHistoryRow = false;
+        let editConflictAmount = 0;
+        function openEditModal(index, historyRow) {
             document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
             isDuplicateConfirmed = false;
             pendingSubmitAfterConfirm = false;
             duplicateConfirmation = null;
-            const item = allRecords[index];
+            const item = historyRow || allRecords[index];
             if(!item) return;
+            editHistoryRow = !!historyRow;
+            showEditConflict(item);
             editIdentity = recordIdentity(item);
             renderCustomerHistory(item);
 
@@ -2795,6 +2861,18 @@
                 scrollArea.scrollTop = 0;
             }, 10);
             document.body.style.overflow = 'hidden';
+        }
+
+        // Tutar ile sonuç çelişiyorsa şubeye ne yapacağını anlatır; "Satışa döndü" seçilince yazılı tutar forma geri gelir.
+        function showEditConflict(item) {
+            const conflict = isConflictSale(item);
+            const amount = conflict ? Math.round(parseCurrency(getRevenue(item)) * 100) / 100 : 0;
+            editConflictAmount = amount > 0 ? amount : 0;
+            const box = document.getElementById('editConflict');
+            if (!box) return;
+            box.classList.toggle('hidden', !conflict);
+            box.innerHTML = conflict ? `<strong>${editConflictAmount ? formatMoney(editConflictAmount) + ' tutar yazılı' : 'Satış onayı verilmiş'}, ama sonuç “${escapeHTML(String(item.result).trim())}”</strong>
+                <p>Satış yapıldıysa “Satışa döndü” seçip kaydedin. Yapılmadıysa doğru sonucu seçip kaydedin${editConflictAmount ? '; tutar silinir ve ciroya sayılmaz' : ''}.</p>` : '';
         }
 
         // Yalnızca pencerenin içi kayar; scrollIntoView başlığı da yukarı iterdi.
@@ -2935,15 +3013,25 @@
                 return record.branch === formData.branch && record.sheetName === formData.sheetName && sameRecord(record, match);
             });
             const sameRow = candidates.find(index => recordSaveKey(allRecords[index]) === key);
-            const targetIndex = sameRow !== undefined ? sameRow : candidates.length === 1 ? candidates[0] : -1;
+            const targetIndex = sameRow !== undefined ? sameRow : !editHistoryRow && candidates.length === 1 ? candidates[0] : -1;
             if (targetIndex !== -1) formData.rowIndex = String(allRecords[targetIndex].rowIndex);
             const previousRecord = targetIndex !== -1 ? allRecords[targetIndex] : null;
             if (targetIndex !== -1) {
                 allRecords[targetIndex] = { ...allRecords[targetIndex], ...formData };
                 updatedRowKey = recordSaveKey(allRecords[targetIndex]);
-                updateDashboardMetrics(); renderTable();
-                checkUncalledCustomers(allRecords); checkMissingInfo(allRecords);
+            } else if (editHistoryRow) {
+                // Müşterinin listede görünmeyen eski satırı: yalnızca o satırın geçmiş kopyası değişir.
+                const isEdited = row => row.sheetName === formData.sheetName && sameRecord(row, match);
+                const rows = allRecords.filter(record => record.branch === formData.branch).flatMap(record => (record.referralHistory || []).filter(isEdited));
+                const row = rows.find(entry => String(entry.rowIndex) === String(formData.rowIndex)) || (rows.length === 1 ? rows[0] : null);
+                if (row) {
+                    formData.rowIndex = String(row.rowIndex);
+                    allRecords = allRecords.map(record => (record.referralHistory || []).includes(row) ?
+                        { ...record, referralHistory: record.referralHistory.map(entry => entry === row ? { ...entry, ...formData } : entry) } : record);
+                }
             }
+            checkUncalledCustomers(allRecords); checkMissingInfo(allRecords);
+            updateDashboardMetrics(); renderTable();
             showToast('Değişiklikler ekrana uygulandı; arka planda kaydediliyor.');
             saveCustomerInBackground(formData, {duplicateConfirmation: saleConfirmation, previousRecord, match});
 
@@ -3114,9 +3202,9 @@
                 const select = document.getElementById(id), option = select && select.options && select.options[select.selectedIndex];
                 return option ? String(option.text || option.textContent || '').trim() : '';
             };
-            const missing = activeFilterMode === 'missingInfo';
+            const issueName = activeFilterMode === 'missingInfo' ? 'Eksik satış bilgisi' : activeFilterMode === 'conflict' ? 'Sonucu hatalı satışlar' : '';
             const month = String((currentFilteredData[0] && currentFilteredData[0].sheetName) || '').trim().toLocaleLowerCase('tr-TR').replace(/^\p{L}/u, c => c.toLocaleUpperCase('tr-TR'));
-            const list = missing ? 'Eksik satış bilgisi' : document.getElementById('filterStatus').value ? selectedText('filterStatus') : 'Tüm müşteriler';
+            const list = issueName || (document.getElementById('filterStatus').value ? selectedText('filterStatus') : 'Tüm müşteriler');
             const search = document.getElementById('searchInput').value.trim();
             const order = document.getElementById('sortOrder');
             return { branch: currentBranch || 'Hedef AVM', month, list, search, sort: order && order.value && order.value !== 'default' ? selectedText('sortOrder') : '' };
@@ -3131,8 +3219,9 @@
             const text = (value, style) => clean(value) ? { text: clean(value), style } : blank(style);
             const date = value => { const time = getRecordTime(value); return time ? { number: time / 86400000 + 25569, style: 'date' } : text(value, 'text'); };
             let saleCount = 0, revenue = 0;
+            const issues = issueRecords();
             const rows = records.map(item => {
-                const summary = getCustomerHistorySummary(item), status = getRowStatus(item);
+                const summary = getCustomerHistorySummary(issues ? ownRowOnly(item) : item), status = getRowStatus(item);
                 saleCount += summary.saleCount;
                 revenue += Math.round(summary.totalRevenue * 100);
                 const missingAmount = summary.sales.some(sale => !(sale.amount > 0));
@@ -3151,7 +3240,7 @@
             const info = [
                 { text: [details.branch, details.month].filter(Boolean).join(' · '), style: 'title' },
                 { text: ['Liste: ' + details.list, details.search ? 'Arama: ' + details.search : '', details.sort ? 'Sıralama: ' + details.sort : ''].filter(Boolean).join(' · '), style: 'info' },
-                { text: [records.length + ' müşteri', saleCount + ' satış', 'Ciro ' + formatMoney(revenue / 100), 'Hazırlanma ' + now.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })].join(' · '), style: 'info' }
+                { text: [records.length + (issues ? ' kayıt' : ' müşteri'), saleCount + ' satış', 'Ciro ' + formatMoney(revenue / 100), 'Hazırlanma ' + now.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })].join(' · '), style: 'info' }
             ];
             const HEAD = 5, last = HEAD + rows.length, end = col(EXPORT_COLUMNS.length - 1);
             const cell = (value, column, row) => {
@@ -3234,7 +3323,7 @@
                 link.click();
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-                showToast(`${currentFilteredData.length} müşteri Excel'e aktarıldı: ${details.list}`);
+                showToast(`${currentFilteredData.length}${issueRecords() ? ' kayıt' : ' müşteri'} Excel'e aktarıldı: ${details.list}`);
             } catch (error) {
                 console.error('Excel hazırlanamadı:', error);
                 showToast('Excel dosyası hazırlanamadı. Lütfen tekrar deneyin.', 'error');
