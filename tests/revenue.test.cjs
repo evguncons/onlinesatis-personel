@@ -50,6 +50,26 @@ assert.equal(get('metricMonthRevenueNote').textContent,'Seçili ay');
 assert.equal(measure([row({...sale,13:''}),row({...sale,13:1000,0:'09.12.2026 10:00'})]),1000);
 assert.equal(get('metricMonthRevenueNote').textContent,'1 satışın tutarı eksik');
 
+// Tutar yazılı, sonuç satış değil: ciro değişmez ama şubeye düzeltmesi için gösterilir.
+const conflicts=()=>JSON.parse(vm.runInContext("checkMissingInfo(allRecords);JSON.stringify({conflict:conflictRecords.map(r=>[r.rowIndex,r.amount]),missing:missingInfoRecords.map(r=>r.rowIndex)})",ui));
+const negative={9:'Bilgi verildi, olumsuz',12:'Evet',13:29889};
+assert.equal(measure([row(negative)]),29889);
+assert.match(get('metricMonthRevenueNote').textContent,/29\.889 kontrol bekliyor/);
+assert.deepEqual(conflicts(),{conflict:[[2,29889]],missing:[]});
+// Hatalı satır daha yeni bir görüşmenin arkasında kalsa da bulunur; doğru satışlar listeye girmez.
+measure([row(negative),row({9:'Tekrar Aranacak',12:'Hayır',0:'09.12.2026 10:00'}),row({...sale,13:500,4:'05552223344'})]);
+assert.deepEqual(conflicts(),{conflict:[[2,29889]],missing:[]});
+// Onayı kaldırılmış ama tutarı kalmış satır panel cirosuna girmez, yine de düzeltilmelidir (CRM onu sayar).
+assert.equal(measure([row({...negative,12:'Hayır'})]),0);
+assert.deepEqual(conflicts().conflict,[[2,29889]]);
+// Önce satış, sonra ayrı başvuruda olumsuz görüşme hata değildir.
+measure([row({...sale,13:29889}),row({9:'Bilgi verildi, olumsuz',12:'Hayır',0:'09.12.2026 10:00'})]);
+assert.deepEqual(conflicts(),{conflict:[],missing:[]});
+assert.equal(get('metricMonthRevenueNote').textContent,'Seçili ay');
+// Tutarı eksik eski satır da düzeltilebilsin diye listelenir.
+measure([row({...sale,13:''}),row({9:'Bilgi verildi, olumsuz',12:'Hayır',0:'09.12.2026 10:00'})]);
+assert.deepEqual(conflicts(),{conflict:[],missing:[2]});
+
 // Rastgele tablolar, bağımsız toplama göre (sabit tohum: hata tekrarlanabilir).
 let seed=20261228;
 const pick=list=>list[(seed=(seed*1103515245+12345)%2147483648)%list.length];

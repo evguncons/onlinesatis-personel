@@ -51,6 +51,9 @@ rows[10].referralHistory=[6,9].map((d,i)=>({...base,rowIndex:6-i,name:rows[10].n
 rows[4].referralHistory=[{...base,rowIndex:41,name:rows[4].name,contact:rows[4].contact,category:'Elektronik',product:'Telefon ; ÖNCEKİ KAYIT: '+day(1)+' Halı (Bilgi verildi, olumsuz)',date:at(0)}];rows[4].referralCount=2;
 // Sunucu gibi: önceki görüşmesi olan taksit başvurusunu eski satırı temsil eder.
 {const next={...rows[3],referralHistory:undefined},old=rows[3].referralHistory[0];rows[3]={...old,referralHistory:[next],referralCount:2};}
+// Tutarı yazılı ama sonucu satış olmayan kayıtlar: biri listede görünen satır, biri daha yeni görüşmenin arkasında kalan satır.
+Object.assign(rows[14],{isOrder:'Evet',amount:29889});
+rows[11].referralHistory=[{...base,rowIndex:5,name:rows[11].name,contact:rows[11].contact,customerNo:rows[11].customerNo,product:'Çamaşır makinesi',status:'arandı',result:'Tekrar Aranacak',note:'Karar verecek.',isOrder:'Evet',amount:12500,date:at(10)}];rows[11].referralCount=2;
 Object.assign(rows[8],{product:'Köşe koltuk takımı ; TAKSİT BAŞVURUSU #298: 55 inç televizyon',category:'Mobilya'});
 const leaderboard=[{branch:'Çekmeköy Şubesi',revenue:2241285},{branch:'Gebze Şubesi',revenue:1984250},{branch:'Sultanbeyli Şubesi',revenue:1856320}];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));

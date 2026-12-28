@@ -243,5 +243,29 @@ const view = name => plain(run(`allRecords.find(item=>item.name===${JSON.stringi
     load();
     assert.equal(run('customerSaves.size'), 0); assert.equal(view('BERK').contact, '05559999999');
     client.safeFetch = realFetch;
+
+    // 15) Daha yeni görüşmenin arkasında kalan hatalı satış satırı düzeltilir; yeni satır ve başka müşteri değişmez.
+    const wrongSale = () => row('15.12.2026 10:00', 'CEM', '0555 000 00 03', { 2: 'arandı', 5: 'M3', 9: 'Bilgi verildi, olumsuz', 10: 'Almadı', 12: 'Evet', 13: 29889 });
+    const laterCall = () => row('22.12.2026 12:00', 'CEM', '0555 000 00 03', { 2: 'arandı', 9: 'Tekrar Aranacak', 10: 'Akşam' });
+    const openWrong = () => run('openEditModal(-1, getIssueRows(allRecords, isConflictSale)[0])');
+    const revenue = () => run('allRecords.reduce((sum,item)=>sum+getCustomerHistorySummary(item).totalRevenue,0)');
+    clientReset(ALI(), wrongSale(), laterCall());
+    assert.equal(run('getIssueRows(allRecords, isConflictSale).length'), 1); assert.equal(revenue(), 29889);
+    openWrong();
+    assert.match(el('editConflict').innerHTML, /29\.889/);
+    sheet.deleteRow(2); load(); // form açıkken üstteki satır silinir
+    await submit('Satış olmadı', { m_result: 'Bilgi verildi, olumsuz', m_amount: '' });
+    assert.deepEqual([rows[0][9], rows[0][12], rows[0][13], rows[0][10]], ['Bilgi verildi, olumsuz', 'Hayır', '', 'Satış olmadı']);
+    assert.deepEqual(rows[1], laterCall());
+    assert.equal(revenue(), 0, 'Ekran, yenilenmeden önce de düzelir');
+    assert.equal(run('getIssueRows(allRecords, isConflictSale).length'), 0); assert.equal(view('CEM').result, 'Tekrar Aranacak');
+    load(); assert.equal(revenue(), 0);
+    // Satış gerçekten yapıldıysa tutar korunur, yalnızca sonuç düzelir.
+    clientReset(wrongSale(), laterCall());
+    openWrong();
+    await submit('Satış yapıldı', { m_result: 'Satışa Döndü', m_isOrder: 'Evet', m_amount: '29889' });
+    assert.deepEqual([rows[0][9], rows[0][12], rows[0][13]], ['Satışa Döndü', 'Evet', 29889]);
+    assert.deepEqual(rows[1], laterCall()); load();
+    assert.equal(revenue(), 29889); assert.equal(run('getIssueRows(allRecords, isConflictSale).length'), 0);
     console.log('PASS: silinen/eklenen satırlar, aynı telefonun iki satırı, telefon değişikliği sonrası tekrar deneme, eski istemci ve bekleyen kayıtlar doğru satıra yazılıyor.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
