@@ -176,3 +176,13 @@ ctx.fixture = { ...alone, product: 'TAKSİT BAŞVURUSU #1: <img src=x> ; ÖNCEK�
 run('renderCustomerHistory(fixture)');
 assert.ok(!/<img|<b>|<i>y/.test(get('customerHistory').innerHTML));
 console.log('PASS: repeat applications open as the editable row, all applications are listed with date, type and result, only the open row is written, and WhatsApp text carries no CRM tag.');
+
+// Düzenleme penceresi: geçmiş tek listede toplanır, hiçbir kayıt iki kez yazılmaz.
+{
+  const page = require('node:fs').readFileSync('src/index.html', 'utf8');
+  assert.ok(!page.includes('class="history-list"'), 'History must stay a single list');
+  const dialog = page.slice(page.indexOf('<form id="editForm"'), page.indexOf('</form>', page.indexOf('<form id="editForm"')));
+  for (const id of ['m_rowIndex','m_sheetName','m_branch','m_date','m_name','m_contact','m_category','m_product','m_status','m_result','m_note','m_amount','m_isOrder','m_customerNo','customerHistory'])
+    assert.equal(dialog.split(`id="${id}"`).length - 1, 1, id);
+  assert.ok(dialog.indexOf('id="m_result"') < dialog.indexOf('id="m_amount"') && dialog.indexOf('id="m_amount"') < dialog.indexOf('id="m_note"'));
+}

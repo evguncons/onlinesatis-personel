@@ -180,3 +180,25 @@ assert.equal(run("isStampedVersion('__APP_VERSION__')"), false);
 assert.equal(run("isStampedVersion('2026.12.10-abc')"), true);
 
 console.log('PASS: secrets moved to Script Properties; version endpoint; status chips with counts; sort orders; preferences; version banner guards.');
+
+// Geciken: aranmamış ve başvurduğu günün üzerinden en az 3 takvim günü geçmiş müşteri (CRM ile aynı kural).
+{
+  const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return [d.getDate(), d.getMonth() + 1].map(x => String(x).padStart(2, '0')).join('.') + '.' + d.getFullYear() + ' 23:50:00'; };
+  ctx.waiting = [
+    { name: 'Bugün', contact: '1', status: 'aranmadı', date: day(0) },
+    { name: 'İki gün', contact: '2', status: '', date: day(2) },
+    { name: 'Üç gün', contact: '3', status: 'aranmadı', date: day(3) },
+    { name: 'On gün', contact: '4', status: '', date: day(10) },
+    { name: 'Arandı', contact: '5', status: 'arandı', result: 'Tekrar Aranacak', date: day(10) },
+    { name: 'Tarihsiz', contact: '6', status: 'aranmadı', date: '' }
+  ];
+  assert.equal(run("waiting.filter(r => matchesStatusFilter(r, 'geciken')).map(r => r.name).join()"), 'Üç gün,On gün');
+  run('checkUncalledCustomers(waiting)');
+  assert.equal(el('uncalledCount').textContent, '5');
+  assert.equal(el('overdueCount').textContent, '2');
+  assert.equal(el('callbackCount').textContent, '1');
+}
+// Filtreler görünür durur.
+const filterBar = html.slice(html.indexOf('class="filters"'), html.indexOf('class="list-bar"'));
+for (const id of ['monthFilter', 'filterStatus', 'sortOrder']) assert.ok(filterBar.includes(`id="${id}"`), id);
+assert.ok(filterBar.includes('resetFilters()') && html.includes("showQueue('geciken')"));
