@@ -202,3 +202,17 @@ console.log('PASS: secrets moved to Script Properties; version endpoint; status 
 const filterBar = html.slice(html.indexOf('class="filters"'), html.indexOf('class="list-bar"'));
 for (const id of ['monthFilter', 'filterStatus', 'sortOrder']) assert.ok(filterBar.includes(`id="${id}"`), id);
 assert.ok(filterBar.includes('resetFilters()') && html.includes("showQueue('geciken')"));
+
+// Kullanım rehberi paneldeki adları ve kuralları aynen anlatır; biri değişirse rehber de güncellenmelidir.
+{
+  const page = fs.readFileSync('src/index.html', 'utf8');
+  const guide = page.slice(page.indexOf('<dialog id="guideModal"'), page.indexOf('</dialog>'));
+  assert.ok(page.includes('onclick="openGuide()"') && guide.length > 500);
+  const tasks = page.slice(page.indexOf('<section class="tasks"'), page.indexOf('<section id="customerList"'));
+  const cards = [...tasks.matchAll(/<\/strong><span>([^<]+)<\/span>/g)].map(m => m[1]);
+  assert.equal(cards.length, 5);
+  assert.deepEqual([...guide.matchAll(/<dt class="t-[a-z]+">([^<]+)<\/dt>/g)].map(m => m[1]), cards);
+  assert.ok(guide.includes(page.match(/OVERDUE_DAYS = (\d+)/)[1] + ' gün veya daha uzun'));
+  assert.ok(guide.includes('Günde ' + page.match(/dailyTarget = (\d+)/)[1] + ' arama'));
+}
+console.log('PASS: usage guide matches the panel.');

@@ -448,7 +448,26 @@
             .login-grid { max-width:960px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:1fr auto; grid-template-areas:"intro form" "side form"; } .login-intro { grid-area:intro; padding:40px 40px 32px; } .login-intro h2 { margin-top:28px; font-size:34px; } .login-main { grid-area:form; align-self:center; padding:48px 44px; }
             .login-side { grid-area:side; margin-top:-1px; padding:1px 40px 40px; background:var(--accent); color:#fff; } .login-side .cell-sub { color:#fff; } #leaderboardList { background:rgba(255,255,255,.14); } #leaderboardList > p { color:#fff !important; } .rank + .rank { border-top-color:rgba(255,255,255,.22); } .login-side .rank b { background:rgba(255,255,255,.2); color:#fff; } .login-side .rank:first-child b { background:#fff; color:var(--accent-press); }
         }
-        @media (hover:hover) { .task .btn:hover { background:var(--t); color:#fff; } .is-overdue .row-btn:hover { background:#ab1219; color:#fff; } .edit-head .btn:hover { background:rgba(255,255,255,.3); } #addModal .btn-primary:hover { background:#14643f; } }
+        /* Kullanım rehberi */
+        .guide-btn { flex-shrink:0; margin-left:auto; background:var(--accent-soft); color:var(--accent-press); }
+        @media (max-width:1179px) { .page-head > .page-title { flex:1 1 130px; } }
+        @media (max-width:480px) { .page-head h2 { font-size:24px; } .guide-btn { padding-inline:14px; } }
+        .guide-note { margin:10px 4px 0; font-size:13.5px; line-height:1.5; color:var(--ink-3); }
+        #guideModal { width:min(600px,calc(100% - 48px)); max-width:none; height:fit-content; max-height:calc(100% - 48px); margin:auto; padding:0; border:0; border-radius:22px; background:var(--bg); color:var(--ink); overflow:hidden; box-shadow:0 24px 80px -12px rgba(0,0,0,.4); }
+        #guideModal[open] { display:flex; } #guideModal::backdrop { background:rgba(29,20,26,.45); } .guide { flex:1 1 auto; min-width:0; min-height:0; display:flex; flex-direction:column; }
+        .guide h2 { margin:0; font-size:20px; font-weight:700; letter-spacing:-.018em; line-height:1.3; } .guide .edit-head p { margin:1px 0 0; font-size:13.5px; line-height:1.45; color:#fff; }
+        .guide-body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px 20px 20px; } .guide-body h3 { margin:20px 0 8px; font-size:15px; font-weight:600; }
+        .guide-card { margin:0; padding:2px 16px; list-style:none; border-radius:var(--r-card); background:var(--card); box-shadow:var(--shadow); }
+        .guide-steps { counter-reset:adim; } .guide-steps li { counter-increment:adim; display:grid; grid-template-columns:32px minmax(0,1fr); gap:0 12px; padding:14px 0; } .guide-steps li::before { content:counter(adim); grid-row:1/3; width:32px; height:32px; display:grid; place-items:center; border-radius:50%; background:var(--accent-soft); color:var(--accent-press); font-weight:700; }
+        .guide-steps strong { font-size:15.5px; font-weight:600; line-height:1.4; } .guide-steps span { font-size:14.5px; line-height:1.5; color:var(--ink-2); text-wrap:pretty; }
+        .guide-list > div { display:grid; grid-template-columns:172px minmax(0,1fr); gap:2px 16px; padding:11px 0; font-size:14.5px; line-height:1.5; } .guide-list dt { font-weight:600; } .guide-list dd { margin:0; color:var(--ink-2); text-wrap:pretty; }
+        .guide-card > * + * { border-top:1px solid var(--sep); } .guide-list .t-pink { color:var(--accent-press); } .guide-list .t-red { color:#ab1219; } .guide-list .t-orange { color:#8a4200; }
+        @media (max-width:860px) {
+            #guideModal { width:100%; height:calc(100% - 20px - env(safe-area-inset-top,0px)); max-height:none; margin:auto 0 0; border-radius:20px 20px 0 0; } .guide-body { padding:12px 12px 20px; } .guide-body h3 { margin-inline:4px; }
+        }
+        @media (max-width:560px) { .guide-list > div { grid-template-columns:minmax(0,1fr); } }
+        @media (prefers-reduced-motion:no-preference) { #guideModal[open] { animation:dialog-in .3s var(--ease); } #guideModal[open]::backdrop { animation:fade-in .2s ease-out; } @media (max-width:860px) { #guideModal[open] { animation-name:sheet-in; } } }
+        @media (hover:hover) { .guide-btn:hover { background:var(--accent); color:#fff; } .task .btn:hover { background:var(--t); color:#fff; } .is-overdue .row-btn:hover { background:#ab1219; color:#fff; } .edit-head .btn:hover { background:rgba(255,255,255,.3); } #addModal .btn-primary:hover { background:#14643f; } }
         @media (prefers-reduced-motion:no-preference) { #mainApp.is-entering .tasks { animation:rise-in .5s var(--ease) .08s both; } }
 
         /* Müşteri düzenle: solda yapılacak iş, sağda kısa geçmiş */
@@ -497,7 +516,7 @@
     </div>
 
     <!-- Giriş Ekranı -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ic-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol><symbol id="ic-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5M12 16v.01"/></symbol><symbol id="ic-store" viewBox="0 0 24 24"><path d="M4 10v10h16V10M9 20v-6h6v6M3 9l1.500-5h15L21 9a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.700L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.700L3 16M3 21v-5h5"/></symbol><symbol id="ic-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol><symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.500 20.500L16 16"/></symbol><symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol><symbol id="ic-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol><symbol id="ic-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="ic-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="ic-bag" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="ic-xcircle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></symbol><symbol id="ic-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2M5.500 5.100L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.500-6.900A2 2 0 0 0 16.800 4H7.200a2 2 0 0 0-1.700 1.100z"/></symbol><symbol id="ic-phone" viewBox="0 0 24 24"><path d="M22 16.920v3a2 2 0 0 1-2.180 2 19.790 19.790 0 0 1-8.630-3.070 19.500 19.500 0 0 1-6-6 19.790 19.790 0 0 1-3.070-8.670A2 2 0 0 1 4.110 2h3a2 2 0 0 1 2 1.720 12.840 12.840 0 0 0 .7 2.810 2 2 0 0 1-.45 2.110L8.090 9.910a16 16 0 0 0 6 6l1.270-1.270a2 2 0 0 1 2.110-.45 12.840 12.840 0 0 0 2.810.7A2 2 0 0 1 22 16.920z"/></symbol><symbol id="ic-phoneoff" viewBox="0 0 24 24"><path d="M22 16.920v3a2 2 0 0 1-2.180 2 19.790 19.790 0 0 1-8.630-3.070 19.500 19.500 0 0 1-6-6 19.790 19.790 0 0 1-3.070-8.670A2 2 0 0 1 4.110 2h3a2 2 0 0 1 2 1.720 12.840 12.840 0 0 0 .7 2.810 2 2 0 0 1-.45 2.110L8.090 9.910a16 16 0 0 0 6 6l1.270-1.270a2 2 0 0 1 2.110-.45 12.840 12.840 0 0 0 2.810.7A2 2 0 0 1 22 16.920zM2 2l20 20"/></symbol></svg>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ic-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol><symbol id="ic-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.200c-.8.4-1.100.9-1.100 1.800M12 16.500v.01"/></symbol><symbol id="ic-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5M12 16v.01"/></symbol><symbol id="ic-store" viewBox="0 0 24 24"><path d="M4 10v10h16V10M9 20v-6h6v6M3 9l1.500-5h15L21 9a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.700L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.700L3 16M3 21v-5h5"/></symbol><symbol id="ic-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol><symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.500 20.500L16 16"/></symbol><symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol><symbol id="ic-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol><symbol id="ic-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="ic-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="ic-bag" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="ic-xcircle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></symbol><symbol id="ic-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2M5.500 5.100L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.500-6.900A2 2 0 0 0 16.800 4H7.200a2 2 0 0 0-1.700 1.100z"/></symbol><symbol id="ic-phone" viewBox="0 0 24 24"><path d="M22 16.920v3a2 2 0 0 1-2.180 2 19.790 19.790 0 0 1-8.630-3.070 19.500 19.500 0 0 1-6-6 19.790 19.790 0 0 1-3.070-8.670A2 2 0 0 1 4.110 2h3a2 2 0 0 1 2 1.720 12.840 12.840 0 0 0 .7 2.810 2 2 0 0 1-.45 2.110L8.090 9.910a16 16 0 0 0 6 6l1.270-1.270a2 2 0 0 1 2.110-.45 12.840 12.840 0 0 0 2.810.7A2 2 0 0 1 22 16.920z"/></symbol><symbol id="ic-phoneoff" viewBox="0 0 24 24"><path d="M22 16.920v3a2 2 0 0 1-2.180 2 19.790 19.790 0 0 1-8.630-3.070 19.500 19.500 0 0 1-6-6 19.790 19.790 0 0 1-3.070-8.670A2 2 0 0 1 4.110 2h3a2 2 0 0 1 2 1.720 12.840 12.840 0 0 0 .7 2.810 2 2 0 0 1-.45 2.110L8.090 9.910a16 16 0 0 0 6 6l1.270-1.270a2 2 0 0 1 2.110-.45 12.840 12.840 0 0 0 2.810.7A2 2 0 0 1 22 16.920zM2 2l20 20"/></symbol></svg>
     <div id="loginScreen">
         <div class="login-grid">
         <div class="login-intro">
@@ -531,6 +550,42 @@
         </div>
     </div>
 
+    <dialog id="guideModal" aria-labelledby="guideTitle" onclick="if (event.target === this) this.close()">
+      <div class="guide">
+        <div class="edit-head">
+          <div>
+            <h2 id="guideTitle">Panel nasıl kullanılır?</h2>
+            <p>Her gün bu dört adımı izlemeniz yeterli.</p>
+          </div>
+          <button type="button" class="btn btn-icon" onclick="closeGuide()" aria-label="Rehberi kapat"><svg class="ic" aria-hidden="true"><use href="#ic-x"/></svg></button>
+        </div>
+        <div class="guide-body" tabindex="-1">
+          <ol class="guide-card guide-steps">
+            <li><strong>Aranacakları listeleyin</strong><span>“Gecikenler” kartında Listele’ye basın, en uzun bekleyenlerden başlayın. Sonra “Aranmayanlar”a geçin.</span></li>
+            <li><strong>Müşteriyi arayın</strong><span>Telefon numarasına basınca arama başlar. Yanındaki yeşil düğme WhatsApp’ı açar.</span></li>
+            <li><strong>Sonucu girin</strong><span>Sonuç gir’e basın. “Arandı”yı ve görüşme sonucunu seçin, kısa bir not yazıp kaydedin. Not zorunludur.</span></li>
+            <li><strong>Satış olduysa tutarı yazın</strong><span>“Satışa döndü”yü seçin, satış tutarını ve müşteri numarasını girin. Ciro bu tutardan hesaplanır.</span></li>
+          </ol>
+          <h3>Kartların anlamı</h3>
+          <dl class="guide-card guide-list">
+            <div><dt class="t-pink">Aranmayanlar</dt><dd>Henüz aranmamış müşteriler.</dd></div>
+            <div><dt class="t-red">Gecikenler</dt><dd>3 gün veya daha uzun süredir aranmayı bekleyenler.</dd></div>
+            <div><dt class="t-orange">Tekrar aranacak</dt><dd>Görüşülmüş, yeniden aranması gereken müşteriler.</dd></div>
+            <div><dt class="t-red">Sonucu hatalı satış</dt><dd>Tutarı yazılı ama sonucu satış olmayan kayıtlar. Düzelt’e basıp doğru sonucu seçin.</dd></div>
+            <div><dt class="t-orange">Eksik satış bilgisi</dt><dd>Tutarı veya müşteri numarası yazılmamış satışlar.</dd></div>
+          </dl>
+          <p class="guide-note">Bir kart görünmüyorsa o listede bekleyen müşteri yoktur.</p>
+          <h3>Bilmeniz iyi olur</h3>
+          <dl class="guide-card guide-list">
+            <div><dt>+ Müşteri Ekle</dt><dd>Satış yaptığınız müşteri listede yoksa buradan ekleyin.</dd></div>
+            <div><dt>Excel</dt><dd>Ekranda hangi liste açıksa onu indirir.</dd></div>
+            <div><dt>Günlük hedef</dt><dd>Günde 60 arama. Kaç arama kaldığı en üstteki kartta yazar.</dd></div>
+            <div><dt>İnternet kesilirse</dt><dd>Kaydınız bekler, bağlantı gelince gönderilir. O sırada sayfayı kapatmayın.</dd></div>
+          </dl>
+        </div>
+        <div class="edit-foot"><button type="button" class="btn btn-primary" onclick="closeGuide()">Anladım</button></div>
+      </div>
+    </dialog>
     <div id="addModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="addSaleTitle">
       <div class="add-dialog">
         <div class="edit-head">
@@ -590,6 +645,7 @@
                     <h2 id="queueTitle">Tüm müşteriler</h2>
                     <span id="recordCountInfo">0 kayıt bulundu</span>
                 </div>
+                <button type="button" class="btn guide-btn" onclick="openGuide()" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#ic-help"/></svg>Nasıl kullanılır?</button>
                 <div class="page-actions">
                     <button type="button" id="refreshBtn" onclick="refreshData(false, true)" class="btn btn-icon refresh-desktop" title="Listeyi yenile" aria-label="Listeyi yenile"><svg class="ic" aria-hidden="true"><use href="#ic-refresh"/></svg></button>
                     <button type="button" onclick="exportToExcel()" class="btn crm-export" aria-label="Listelenen müşterileri Excel olarak indir" title="Listelenen müşterileri Excel olarak indir"><svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg><span>Excel</span></button>
@@ -3052,6 +3108,16 @@
             const day = Math.min(Number(dateTime.slice(8, 10)), lastDay.getUTCDate());
             return `${selectedMonth}-${String(day).padStart(2, '0')}${dateTime.slice(10)}`;
         }
+        function openGuide() {
+            const guide = document.getElementById('guideModal');
+            if (!guide || guide.open) return;
+            guide.showModal();
+            const body = guide.querySelector('.guide-body');
+            body.scrollTop = 0;
+            body.focus({ preventScroll: true });
+        }
+        function closeGuide() { document.getElementById('guideModal').close(); }
+
         function openAddSale() {
             if (!currentBranch) return;
             if (!pendingSale) {
