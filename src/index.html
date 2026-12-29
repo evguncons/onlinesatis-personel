@@ -400,7 +400,7 @@
         /* Liste satırları */
         .crm-row:has(.st-red) .avatar { background:#f9dbe6; color:var(--accent-press); } .crm-row:has(.st-green) .avatar { background:#d8eedf; color:#14652f; } .crm-row:has(.st-blue) .avatar { background:#d9e8fa; color:#084f9e; } .crm-row:has(.st-purple) .avatar { background:#fae6cb; color:#8a4200; } .crm-row.is-overdue .avatar { background:#f9d9d6; color:#98101a; }
         .sale-conflict { font-size:12.5px; font-weight:500; line-height:1.4; color:#ab1219; white-space:nowrap; } .has-conflict .sale-amount { color:#ab1219; }
-        .edit-conflict { padding:14px 16px; border-radius:12px; background:#fbe4e2; color:var(--ink); font-size:14px; line-height:1.5; } .edit-conflict.hidden { display:none; } .edit-conflict strong { display:block; margin-bottom:4px; font-weight:600; color:#ab1219; } .edit-conflict p { margin:0; }
+        .edit-conflict { padding:14px 16px; border-radius:12px; background:#fbe4e2; color:var(--ink); font-size:14px; line-height:1.5; } .edit-conflict.hidden { display:none; } .edit-conflict strong { display:block; margin-bottom:4px; font-weight:600; color:#ab1219; } .edit-conflict p { margin:0; } .edit-conflict .btn { margin-top:12px; background:#fff; color:#ab1219; }
         .sale-amount { color:var(--green); } .late { display:block; margin:2px 0 0 10px; font-size:12.5px; font-weight:500; line-height:1.4; color:#ab1219; } .is-overdue .status-badge { --tint:#fbe0dd; --tone:#98101a; }
         .is-overdue .row-btn { background:#fbe4e2; color:#98101a; }
         @media (max-width:1179px) { .late { margin-left:0; } }
@@ -578,6 +578,7 @@
           <h3>Bilmeniz iyi olur</h3>
           <dl class="guide-card guide-list">
             <div><dt>+ Müşteri Ekle</dt><dd>Satış yaptığınız müşteri listede yoksa buradan ekleyin.</dd></div>
+            <div><dt>Başka şubeden aldıysa</dt><dd>“Olumsuz” seçin, nota hangi şubeden aldığını yazın. Tutar yazmayın; satış o şubenin cirosudur.</dd></div>
             <div><dt>Excel</dt><dd>Ekranda hangi liste açıksa onu indirir.</dd></div>
             <div><dt>Günlük hedef</dt><dd>Günde 60 arama. Kaç arama kaldığı en üstteki kartta yazar.</dd></div>
             <div><dt>İnternet kesilirse</dt><dd>Kaydınız bekler, bağlantı gelince gönderilir. O sırada sayfayı kapatmayın.</dd></div>
@@ -844,6 +845,7 @@
                                 <button type="button" onclick="appendQuickNote('Eşiyle Danışacak')" class="quick-note-btn">Eşiyle Danışacak</button>
                                 <button type="button" onclick="appendQuickNote('Limit Yetersiz')" class="quick-note-btn">Limit Yetersiz</button>
                                 <button type="button" onclick="appendQuickNote('Maaş Günü Arayın')" class="quick-note-btn">Maaş Günü Arayın</button>
+                                <button type="button" onclick="markOtherBranchSale()" class="quick-note-btn">Başka Şubeden Aldı</button>
                             </div>
                         </div>
                     </section>
@@ -1026,10 +1028,36 @@
             return /(^|[^a-z])(acmiyor|acmiyo|acmadi|mesgule atti|mesgule atiyor|mesgul|cevap vermedi|cevap vermiyor|cevap vermiyo|yanit vermedi|yanit vermiyor|ulasilamadi)(?=$|[^a-z])/.test(normalized);
         }
 
+        // Not, satışın başka bir şubede yapıldığını söylüyor mu? (ör. "Yenidoğan'dan satış yapılmış")
+        function hasOtherBranchSaleNote(note, ownBranch) {
+          const plain = value => String(value || '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+          const shortName = value => plain(value).replace(/ subesi$/, '');
+          const others = FALLBACK_BRANCHES.map(shortName).filter(branch => branch !== shortName(ownBranch));
+          const text = plain(note);
+          const place = new RegExp("(^|[^a-z])((baska|diger|farkli|oteki) (bir )?(sube|magaza)[a-z]*|(" + others.join('|') + ")['’]?(dan|den|tan|ten|da|de|ta|te|nin|nun)?)(?=$|[^a-z])");
+          const bought = /(^|[^a-z])(satis (yapilmis|yapildi|yapmis|olmus|oldu|var)|satin (almis|aldi|alinmis)|almis|aldi|alinmis|alisveris (yapmis|yapti))(?! mi(?=$|[^a-z]))(?=$|[^a-z])/;
+          return place.test(text) && bought.test(text);
+        }
+
+        // Ulaşılamama notu "Tekrar Aranacak" demektir; müşteri başka şubeden aldıysa aranacak bir şey kalmaz.
+        function needsCallback(note) {
+            return hasCallbackNote(note) && !hasOtherBranchSaleNote(note, currentBranch);
+        }
+
+        // Satış başka şubenin cirosudur: bu şubede kayıt olumsuz kapanır, tutar yazılmaz.
+        const OTHER_BRANCH_NOTE = 'Başka Şubeden Aldı';
+        function markOtherBranchSale() {
+            document.getElementById('m_status').value = 'arandı';
+            document.getElementById('m_result').value = 'Bilgi verildi, olumsuz';
+            window.updateModalFlow();
+            if (!hasOtherBranchSaleNote(document.getElementById('m_note').value, currentBranch)) appendQuickNote(OTHER_BRANCH_NOTE);
+            showToast('Olumsuz seçildi. Tamamlamak için Kaydet’e basın.');
+        }
+
         function applyCallbackNoteToForm() {
             const status = document.getElementById('m_status');
             const note = document.getElementById('m_note');
-            if (status.value !== 'arandı' || !hasCallbackNote(note.value)) return;
+            if (status.value !== 'arandı' || !needsCallback(note.value)) return;
             document.getElementById('m_result').value = 'Tekrar Aranacak';
             document.getElementById('m_isOrder').value = 'Hayır';
             document.getElementById('m_amount').value = '';
@@ -1049,7 +1077,7 @@
             }
             autoResize(noteEl);
             applyCallbackNoteToForm();
-            if (hasCallbackNote(noteEl.value) && document.getElementById('m_status').value === 'arandı') showToast('Görüşme sonucu Tekrar Aranacak olarak kaydedilecek.');
+            if (needsCallback(noteEl.value) && document.getElementById('m_status').value === 'arandı') showToast('Görüşme sonucu Tekrar Aranacak olarak kaydedilecek.');
         }
 
         function formatMoney(amount) {
@@ -2858,6 +2886,7 @@
         let editIdentity = null;
         let editHistoryRow = false;
         let editConflictAmount = 0;
+        let otherBranchWarnedNote = null;
         function openEditModal(index, historyRow) {
             document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
             isDuplicateConfirmed = false;
@@ -2867,6 +2896,7 @@
             if(!item) return;
             editHistoryRow = !!historyRow;
             showEditConflict(item);
+            otherBranchWarnedNote = null;
             editIdentity = recordIdentity(item);
             renderCustomerHistory(item);
 
@@ -2928,7 +2958,8 @@
             if (!box) return;
             box.classList.toggle('hidden', !conflict);
             box.innerHTML = conflict ? `<strong>${editConflictAmount ? formatMoney(editConflictAmount) + ' tutar yazılı' : 'Satış onayı verilmiş'}, ama sonuç “${escapeHTML(String(item.result).trim())}”</strong>
-                <p>Satış yapıldıysa “Satışa döndü” seçip kaydedin. Yapılmadıysa doğru sonucu seçip kaydedin${editConflictAmount ? '; tutar silinir ve ciroya sayılmaz' : ''}.</p>` : '';
+                <p>Satışı sizin şubeniz yaptıysa “Satışa döndü” seçip kaydedin. Yapmadıysa doğru sonucu seçip kaydedin${editConflictAmount ? '; tutar silinir ve cironuza sayılmaz' : ''}.</p>
+                <button type="button" class="btn" onclick="markOtherBranchSale()">Müşteri başka şubeden aldı</button>` : '';
         }
 
         // Yalnızca pencerenin içi kayar; scrollIntoView başlığı da yukarı iterdi.
@@ -2979,10 +3010,17 @@
                 return;
             }
 
-            if (vals.status === 'arandı' && hasCallbackNote(noteEl.value)) {
+            if (vals.status === 'arandı' && needsCallback(noteEl.value)) {
                 vals.result = 'Tekrar Aranacak';
                 vals.order = 'Hayır';
                 vals.amount = '';
+            }
+
+            // Başka şubenin satışı bu şubenin cirosuna yanlışlıkla yazılmasın; satış gerçekten bu şubeninse ikinci basış kaydeder.
+            if (vals.result === 'Satışa Döndü' && hasOtherBranchSaleNote(noteEl.value, currentBranch) && otherBranchWarnedNote !== noteEl.value) {
+                otherBranchWarnedNote = noteEl.value;
+                showToast('Notta satışın başka şubede yapıldığı yazıyor. Satış sizinse tekrar Kaydet’e basın, değilse Olumsuz seçin.', 'error');
+                return;
             }
 
             if (vals.result === 'Satışa Döndü') {

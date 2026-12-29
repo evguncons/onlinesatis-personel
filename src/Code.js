@@ -500,7 +500,7 @@ function cleanupLegacyWriteMarkers_(props) {
 
 function applyContactRules_(rowData) {
   const note = String(rowData[10] || '').trim();
-  if (String(rowData[2] || '').trim().toLocaleLowerCase('tr-TR') === 'arandı' && hasCallbackNote_(note)) {
+  if (String(rowData[2] || '').trim().toLocaleLowerCase('tr-TR') === 'arandı' && hasCallbackNote_(note) && !hasOtherBranchSaleNote_(note, rowData[1])) {
     rowData[9] = 'Tekrar Aranacak';
     rowData[12] = 'Hayır';
     rowData[13] = '';
@@ -1091,6 +1091,17 @@ function hasCallbackNote_(note) {
   const normalized = String(note || '').toLocaleLowerCase('tr-TR').replace(/ı/g,'i').normalize('NFD')
     .replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
   return /(^|[^a-z])(acmiyor|acmiyo|acmadi|mesgule atti|mesgule atiyor|mesgul|cevap vermedi|cevap vermiyor|cevap vermiyo|yanit vermedi|yanit vermiyor|ulasilamadi)(?=$|[^a-z])/.test(normalized);
+}
+
+// Not, satışın başka bir şubede yapıldığını söylüyor mu? (ör. "Yenidoğan'dan satış yapılmış")
+function hasOtherBranchSaleNote_(note, ownBranch) {
+  const plain = value => String(value || '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  const shortName = value => plain(value).replace(/ subesi$/, '');
+  const others = BRANCH_NAMES.map(shortName).filter(branch => branch !== shortName(ownBranch));
+  const text = plain(note);
+  const place = new RegExp("(^|[^a-z])((baska|diger|farkli|oteki) (bir )?(sube|magaza)[a-z]*|(" + others.join('|') + ")['’]?(dan|den|tan|ten|da|de|ta|te|nin|nun)?)(?=$|[^a-z])");
+  const bought = /(^|[^a-z])(satis (yapilmis|yapildi|yapmis|olmus|oldu|var)|satin (almis|aldi|alinmis)|almis|aldi|alinmis|alisveris (yapmis|yapti))(?! mi(?=$|[^a-z]))(?=$|[^a-z])/;
+  return place.test(text) && bought.test(text);
 }
 
 function formatUpdatedAt_(date) {
